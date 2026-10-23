@@ -19,6 +19,7 @@ import {
   getMessageText,
   type ChatMessage as ChatMessageData,
   type ChatPart,
+  type ToolPart,
 } from "@/lib/ai";
 
 type ChatMessageProps = {
@@ -76,17 +77,14 @@ function MessagePart({
     );
   }
 
-  if (part.type === "tool-runCommand") {
+  if (isToolPart(part)) {
+    const { title, output } = describeTool(part);
     return (
       <Tool>
-        <ToolHeader
-          type={part.type}
-          state={part.state}
-          title={part.input?.command}
-        />
+        <ToolHeader type={part.type} state={part.state} title={title} />
         <ToolContent>
           <ToolInput input={part.input} />
-          <ToolOutput output={part.output?.stdout} errorText={part.errorText} />
+          <ToolOutput output={output} errorText={part.errorText} />
         </ToolContent>
       </Tool>
     );
@@ -97,4 +95,30 @@ function MessagePart({
   }
 
   return null;
+}
+
+function isToolPart(part: ChatPart): part is ToolPart {
+  return part.type.startsWith("tool-");
+}
+
+/** Title and printable output for any tool, scripted (`runCommand`) or live. */
+function describeTool(part: ToolPart) {
+  const name = part.type.slice("tool-".length);
+  const input = part.input as Record<string, unknown> | undefined;
+  const raw = part.output;
+  const output =
+    raw !== null && typeof raw === "object" && "stdout" in raw
+      ? raw.stdout
+      : raw;
+
+  return {
+    title:
+      typeof input?.command === "string"
+        ? input.command
+        : input
+          ? `${name}(${Object.values(input).join(", ")})`
+          : name,
+    // Stringified so falsy results such as 0 still render.
+    output: output === undefined ? undefined : String(output),
+  };
 }
