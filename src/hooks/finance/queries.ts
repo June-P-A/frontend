@@ -1,0 +1,86 @@
+"use client";
+
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+
+import { listCards } from "@/actions/finance/cards";
+import { listCategories } from "@/actions/finance/categories";
+import { getCategoryTotals, getMonthlyCashflow, getTransactionSummary } from "@/actions/finance/reports";
+import { listMoneySources } from "@/actions/finance/sources";
+import { listTransactions } from "@/actions/finance/transactions";
+import {
+  financeKeys,
+  unwrap,
+  type Card,
+  type Category,
+  type CategoryBreakdownQuery,
+  type CategoryTotal,
+  type MoneySource,
+  type MonthlyCashflow,
+  type Page,
+  type Transaction,
+  type TransactionFilters,
+  type TransactionQuery,
+  type TransactionSummary,
+} from "@/lib/finance";
+
+// Each hook takes the data the Server Component already loaded so the first render needs no
+// request. Pass `initialData` only when it was loaded for the same arguments as the query.
+
+export function useMoneySources(initialData?: MoneySource[]) {
+  return useQuery({
+    queryKey: financeKeys.sources(),
+    queryFn: async () => unwrap(await listMoneySources()),
+    initialData,
+  });
+}
+
+export function useCards(initialData?: Card[]) {
+  return useQuery({
+    queryKey: financeKeys.cards(),
+    queryFn: async () => unwrap(await listCards()),
+    initialData,
+  });
+}
+
+export function useCategories(initialData?: Category[]) {
+  return useQuery({
+    queryKey: financeKeys.categories(),
+    queryFn: async () => unwrap(await listCategories()),
+    initialData,
+  });
+}
+
+export function useTransactions(filters: TransactionFilters, initialData?: Page<Transaction>) {
+  return useQuery({
+    queryKey: financeKeys.transactions(filters),
+    queryFn: async () => unwrap(await listTransactions(filters)),
+    initialData,
+    // Keep the current page on screen while the next filter/page loads.
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useTransactionSummary(query: TransactionQuery, initialData?: TransactionSummary) {
+  return useQuery({
+    queryKey: financeKeys.summary(query),
+    queryFn: async () => unwrap(await getTransactionSummary(query)),
+    initialData,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useMonthlyCashflow(months: number, initialData?: MonthlyCashflow[]) {
+  return useQuery({
+    queryKey: financeKeys.monthly(months),
+    queryFn: async () => unwrap(await getMonthlyCashflow(months)),
+    initialData,
+  });
+}
+
+export function useCategoryTotals(query: CategoryBreakdownQuery, initialData?: CategoryTotal[]) {
+  return useQuery({
+    queryKey: financeKeys.byCategory(query),
+    queryFn: async () => unwrap(await getCategoryTotals(query)),
+    initialData,
+  });
+}

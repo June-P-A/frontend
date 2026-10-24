@@ -1,0 +1,19 @@
+import type { CategoryBreakdownQuery, TransactionFilters, TransactionQuery } from "./types";
+
+const root = ["finance"] as const;
+
+/** TanStack Query keys. Calling a factory without arguments gives the prefix used to invalidate. */
+export const financeKeys = {
+  all: root,
+  sources: () => [...root, "sources"] as const,
+  cards: () => [...root, "cards"] as const,
+  categories: () => [...root, "categories"] as const,
+  transactions: (filters?: TransactionFilters) =>
+    filters ? ([...root, "transactions", filters] as const) : ([...root, "transactions"] as const),
+  summary: (query?: TransactionQuery) =>
+    query ? ([...root, "summary", query] as const) : ([...root, "summary"] as const),
+  monthly: (months?: number) =>
+    months ? ([...root, "monthly", months] as const) : ([...root, "monthly"] as const),
+  byCategory: (query?: CategoryBreakdownQuery) =>
+    query ? ([...root, "by-category", query] as const) : ([...root, "by-category"] as const),
+};

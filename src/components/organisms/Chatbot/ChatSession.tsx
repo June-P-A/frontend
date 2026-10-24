@@ -1,7 +1,8 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
-import { MessageCircleDashedIcon, RotateCwIcon } from "lucide-react";
+import { MessageCircleDashedIcon, RotateCwIcon, WalletIcon } from "lucide-react";
+import Link from "next/link";
 
 import {
   Button,
@@ -67,6 +68,11 @@ export function ChatSession({ mode, onModeChange }: ChatSessionProps) {
           <p className="text-sm text-muted-foreground">{copy.subtitle}</p>
         </div>
         <div className="flex items-center gap-2">
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/finance">
+              <WalletIcon data-icon="inline-start" /> Finance
+            </Link>
+          </Button>
           <ChatModeToggle mode={mode} onModeChange={onModeChange} />
           <Button
             variant="outline"
