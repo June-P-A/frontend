@@ -8,6 +8,7 @@ export * from "./ErrorState";
 export * from "./FinanceNav";
 export * from "./FormField";
 export * from "./LedgerFilters";
+export * from "./PageLoader";
 export * from "./PaginationBar";
 export * from "./QueryErrorBanner";
 export * from "./SectionHeader";

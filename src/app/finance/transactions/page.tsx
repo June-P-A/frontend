@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { connection } from "next/server";
 
 import {
@@ -7,10 +8,21 @@ import {
   listMoneySources,
   listTransactions,
 } from "@/actions/finance";
-import { TransactionsView } from "@/components";
+import { PageLoader, TransactionsView } from "@/components";
 import { ledgerFilters, ledgerQuery, parseLedgerParams, unwrap } from "@/lib/finance";
 
-export default async function FinanceTransactionsPage({ searchParams }: PageProps<"/finance/transactions">) {
+type SearchParams = PageProps<"/finance/transactions">["searchParams"];
+
+export default function FinanceTransactionsPage({ searchParams }: PageProps<"/finance/transactions">) {
+  // searchParams is only known per request, so it is read inside Suspense.
+  return (
+    <Suspense fallback={<PageLoader />}>
+      <TransactionsContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function TransactionsContent({ searchParams }: { searchParams: SearchParams }) {
   await connection(); // Period filters are relative to now.
   const params = parseLedgerParams(await searchParams);
   const [page, summary, sources, cards, categories] = await Promise.all([

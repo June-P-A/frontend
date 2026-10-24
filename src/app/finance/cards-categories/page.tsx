@@ -1,10 +1,19 @@
+import { Suspense } from "react";
 import { connection } from "next/server";
 
 import { getCategoryTotals, listCards, listCategories, listMoneySources } from "@/actions/finance";
-import { CardsCategoriesView } from "@/components";
+import { CardsCategoriesView, PageLoader } from "@/components";
 import { monthStart, unwrap } from "@/lib/finance";
 
-export default async function FinanceCardsCategoriesPage() {
+export default function FinanceCardsCategoriesPage() {
+  return (
+    <Suspense fallback={<PageLoader />}>
+      <CardsCategoriesContent />
+    </Suspense>
+  );
+}
+
+async function CardsCategoriesContent() {
   await connection(); // "This month" totals depend on now.
   const since = monthStart();
   const [sources, cards, categories, expenseTotals, incomeTotals] = await Promise.all([

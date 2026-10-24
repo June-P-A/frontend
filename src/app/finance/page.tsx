@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { connection } from "next/server";
 
 import {
@@ -9,10 +10,18 @@ import {
   listMoneySources,
   listTransactions,
 } from "@/actions/finance";
-import { DashboardView } from "@/components";
+import { DashboardView, PageLoader } from "@/components";
 import { DASHBOARD_MONTHS, monthStart, RECENT_LIMIT, unwrap } from "@/lib/finance";
 
-export default async function FinanceDashboardPage() {
+export default function FinanceDashboardPage() {
+  return (
+    <Suspense fallback={<PageLoader />}>
+      <DashboardContent />
+    </Suspense>
+  );
+}
+
+async function DashboardContent() {
   await connection(); // Per-request data: balances and "this month" depend on now.
   const since = monthStart();
   const [sources, cards, categories, summary, monthly, expenses, recent] = await Promise.all([
