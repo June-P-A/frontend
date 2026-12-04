@@ -8,7 +8,6 @@ import { Amount } from "@/components/atoms";
 import { EmptyState, QueryErrorBanner, SectionHeader, ShareList, SourceCard, StatCard } from "@/components/molecules";
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Tabs, TabsList, TabsTrigger } from "@/components/ui";
 import {
-  useCards,
   useCategories,
   useCategoryTotals,
   useMoneySources,
@@ -17,7 +16,6 @@ import {
   useTransactionSummary,
 } from "@/hooks/finance";
 import {
-  activeCardsBySource,
   DASHBOARD_MONTHS,
   formatMonth,
   RECENT_LIMIT,
@@ -25,7 +23,6 @@ import {
   compareMoney,
   moneySign,
   sumMoney,
-  type Card as DebitCard,
   type Category,
   type CategoryTotal,
   type MoneySource,
@@ -49,7 +46,6 @@ export type DashboardData = {
   /** Start of the current month (UTC) the month-to-date figures were loaded for. */
   monthStart: string;
   sources: MoneySource[];
-  cards: DebitCard[];
   categories: Category[];
   summary: TransactionSummary;
   monthly: MonthlyCashflow[];
@@ -63,7 +59,6 @@ export function DashboardView({ initial }: { initial: DashboardData }) {
   const monthQuery = { date_from: initial.monthStart };
 
   const sources = useMoneySources(initial.sources);
-  const cards = useCards(initial.cards);
   const categories = useCategories(initial.categories);
   const summary = useTransactionSummary(monthQuery, initial.summary);
   const monthly = useMonthlyCashflow(DASHBOARD_MONTHS, initial.monthly);
@@ -75,8 +70,6 @@ export function DashboardView({ initial }: { initial: DashboardData }) {
 
 
   const sourceList = sources.data ?? [];
-  const cardList = cards.data ?? [];
-  const cardsBySource = activeCardsBySource(cardList);
   const active = sourceList.filter((source) => source.is_active);
   const totalBalance = sumMoney(active.map((source) => source.current_balance));
   const typeCounts = (Object.keys(SOURCE_TYPE_LABELS) as (keyof typeof SOURCE_TYPE_LABELS)[])
@@ -104,7 +97,7 @@ export function DashboardView({ initial }: { initial: DashboardData }) {
 
       <QueryErrorBanner
         title="Some figures may be out of date"
-        queries={[sources, cards, categories, summary, monthly, expenses, recent]}
+        queries={[sources, categories, summary, monthly, expenses, recent]}
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -166,7 +159,6 @@ export function DashboardView({ initial }: { initial: DashboardData }) {
                 key={source.id}
                 compact
                 source={source}
-                cards={cardsBySource.get(source.id) ?? []}
               />
             ))}
           </div>
@@ -239,7 +231,6 @@ export function DashboardView({ initial }: { initial: DashboardData }) {
           <TransactionTable
             transactions={recent.data.items}
             sources={sourceList}
-            cards={cardList}
             categories={categories.data ?? []}
             stale={recent.isPlaceholderData}
           />

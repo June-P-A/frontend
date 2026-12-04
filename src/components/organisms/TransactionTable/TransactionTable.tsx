@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckIcon, CreditCardIcon, MoreHorizontalIcon, PencilIcon, Trash2Icon, XIcon } from "lucide-react";
+import { CheckIcon, MoreHorizontalIcon, PencilIcon, Trash2Icon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { Amount, StatusBadge } from "@/components/atoms";
@@ -34,7 +34,6 @@ import {
   formatDate,
   formatTime,
   TRANSACTION_TYPE_LABELS,
-  type Card,
   type Category,
   type MoneySource,
   type Transaction,
@@ -45,7 +44,6 @@ import { TransactionFormDialog } from "../TransactionFormDialog";
 type TransactionTableProps = {
   transactions: Transaction[];
   sources: MoneySource[];
-  cards: Card[];
   categories: Category[];
   /** Show the per-row menu (edit, complete, cancel, delete). */
   editable?: boolean;
@@ -53,14 +51,14 @@ type TransactionTableProps = {
   stale?: boolean;
 };
 
-export function TransactionTable({ transactions, sources, cards, categories, editable = false, stale }: TransactionTableProps) {
+export function TransactionTable({ transactions, sources, categories, editable = false, stale }: Readonly<TransactionTableProps>) {
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [deleting, setDeleting] = useState<Transaction | null>(null);
   const update = useUpdateTransaction();
   const remove = useDeleteTransaction();
   const lookups = useMemo(
-    () => ({ sources: byId(sources), cards: byId(cards), categories: byId(categories) }),
-    [sources, cards, categories],
+    () => ({ sources: byId(sources), categories: byId(categories) }),
+    [sources, categories],
   );
 
   const setStatus = (transaction: Transaction, status: TransactionStatus) =>
@@ -75,7 +73,6 @@ export function TransactionTable({ transactions, sources, cards, categories, edi
               <TableHead>Date</TableHead>
               <TableHead>Description</TableHead>
               <TableHead>Source</TableHead>
-              <TableHead>Card</TableHead>
               <TableHead>Category</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Amount</TableHead>
@@ -84,7 +81,6 @@ export function TransactionTable({ transactions, sources, cards, categories, edi
           </TableHeader>
           <TableBody>
             {transactions.map((transaction) => {
-              const card = transaction.card_id ? lookups.cards.get(transaction.card_id) : undefined;
               const category = transaction.category_id ? lookups.categories.get(transaction.category_id) : undefined;
               return (
                 <TableRow key={transaction.id}>
@@ -100,16 +96,6 @@ export function TransactionTable({ transactions, sources, cards, categories, edi
                   </TableCell>
                   <TableCell className="whitespace-nowrap font-medium">
                     {lookups.sources.get(transaction.source_id)?.name ?? "Unknown source"}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap font-mono text-[11px] text-muted-foreground">
-                    {card ? (
-                      <span className="inline-flex items-center gap-1">
-                        <CreditCardIcon className="size-3.5" aria-hidden />
-                        {card.last_four_digits ? `•••• ${card.last_four_digits}` : card.card_name}
-                      </span>
-                    ) : (
-                      "—"
-                    )}
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
                     <Badge variant="outline" className="font-medium">

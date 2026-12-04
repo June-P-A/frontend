@@ -2,14 +2,12 @@
 
 import type { QueryKey } from "@tanstack/react-query";
 
-import { createCard, updateCard } from "@/actions/finance/cards";
 import { createCategory, updateCategory } from "@/actions/finance/categories";
 import { createMoneySource, updateMoneySource } from "@/actions/finance/sources";
 import { createTransaction, deleteTransaction, updateTransaction } from "@/actions/finance/transactions";
 import { type Patch, useActionMutation as useFinanceMutation } from "@/hooks/use-action-mutation";
 import {
   financeKeys,
-  type CardUpdate,
   type CategoryUpdate,
   type MoneySourceUpdate,
   type TransactionUpdate,
@@ -57,20 +55,6 @@ export const useUpdateMoneySource = () =>
     action: ({ id, data }: Patch<MoneySourceUpdate>) => updateMoneySource(id, data),
     invalidate: [financeKeys.sources()],
     success: (source) => `Updated “${source.name}”`,
-  });
-
-export const useCreateCard = () =>
-  useFinanceMutation({
-    action: createCard,
-    invalidate: [financeKeys.cards()],
-    success: (card) => `Linked “${card.card_name}”`,
-  });
-
-export const useUpdateCard = () =>
-  useFinanceMutation({
-    action: ({ id, data }: Patch<CardUpdate>) => updateCard(id, data),
-    invalidate: [financeKeys.cards()],
-    success: (card) => `Updated “${card.card_name}”`,
   });
 
 export const useCreateCategory = () =>

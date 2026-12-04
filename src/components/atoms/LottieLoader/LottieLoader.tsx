@@ -1,10 +1,15 @@
 "use client";
 
-import { DotLottieReact } from "@lottiefiles/dotlottie-react";
+import { DotLottieReact, setWasmUrl } from "@lottiefiles/dotlottie-react";
 import { useSyncExternalStore } from "react";
 
 import { Spinner } from "@/components/ui";
 import { cn } from "@/lib/utils";
+
+// The player is served from this site, not a CDN: no third party sees the visit, and the CSP allows it.
+// After upgrading @lottiefiles/dotlottie-react, copy node_modules/@lottiefiles/dotlottie-web/dist/dotlottie-player.wasm
+// to public/animations/ again.
+setWasmUrl("/animations/dotlottie-player.wasm");
 
 const SIZES = { sm: "size-8", md: "size-16", lg: "size-24" } as const;
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";

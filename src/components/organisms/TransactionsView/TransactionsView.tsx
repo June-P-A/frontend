@@ -13,14 +13,13 @@ import {
   StatCard,
 } from "@/components/molecules";
 import { Badge, Button, Card } from "@/components/ui";
-import { useCards, useCategories, useMoneySources, useTransactions, useTransactionSummary } from "@/hooks/finance";
+import { useCategories, useMoneySources, useTransactions, useTransactionSummary } from "@/hooks/finance";
 import {
   DEFAULT_LEDGER_PARAMS,
   ledgerFilters,
   ledgerQuery,
   ledgerSearch,
   PAGE_SIZE,
-  type Card as DebitCard,
   type Category,
   type LedgerParams,
   type MoneySource,
@@ -36,7 +35,6 @@ export type TransactionsData = {
   page: Page<Transaction>;
   summary: TransactionSummary;
   sources: MoneySource[];
-  cards: DebitCard[];
   categories: Category[];
 };
 
@@ -46,7 +44,6 @@ export function TransactionsView({ initial }: { initial: TransactionsData }) {
   const isInitial = ledgerSearch(params) === ledgerSearch(initial.params);
 
   const sources = useMoneySources(initial.sources);
-  const cards = useCards(initial.cards);
   const categories = useCategories(initial.categories);
   const transactions = useTransactions(ledgerFilters(params), isInitial ? initial.page : undefined);
   const summary = useTransactionSummary(ledgerQuery(params), isInitial ? initial.summary : undefined);
@@ -90,7 +87,7 @@ export function TransactionsView({ initial }: { initial: TransactionsData }) {
         }
       />
 
-      <QueryErrorBanner queries={[sources, cards, categories, transactions, summary]} />
+      <QueryErrorBanner queries={[sources, categories, transactions, summary]} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard
@@ -135,7 +132,6 @@ export function TransactionsView({ initial }: { initial: TransactionsData }) {
               editable
               transactions={page.items}
               sources={sources.data ?? []}
-              cards={cards.data ?? []}
               categories={categories.data ?? []}
               stale={transactions.isPlaceholderData}
             />

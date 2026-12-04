@@ -16,3 +16,20 @@ export async function createMoneySource(data: MoneySourceCreate): Promise<Action
 export async function updateMoneySource(id: string, data: MoneySourceUpdate): Promise<ActionResult<MoneySource>> {
   return toResult(() => backendFetch<MoneySource>(path(id), { method: "PATCH", body: data }));
 }
+
+/** The full account number, to show on the user's own screen. Never passed to the AI. */
+export async function revealAccountNumber(id: string): Promise<ActionResult<string>> {
+  return toResult(async () => {
+    const { account_number } = await backendFetch<{ account_number: string }>(`${path(id)}/account-number`);
+    return account_number;
+  });
+}
+
+/** Several at once, for account-number placeholders in a chat reply. Ids without a number are left out. */
+export async function revealAccountNumbers(ids: string[]): Promise<ActionResult<Record<string, string>>> {
+  const unique = [...new Set(ids)].slice(0, 20);
+  const results = await Promise.all(unique.map(async (id) => [id, await revealAccountNumber(id)] as const));
+  const numbers: Record<string, string> = {};
+  for (const [id, result] of results) if (result.ok) numbers[id] = result.data;
+  return { ok: true, data: numbers };
+}

@@ -30,7 +30,6 @@ import {
 } from "@/components/ui";
 import {
   applyFieldErrors,
-  useCards,
   useCategories,
   useCreateTransaction,
   useMoneySources,
@@ -56,7 +55,6 @@ const FIELDS = [
   "amount",
   "transaction_date",
   "source_id",
-  "card_id",
   "category_id",
   "status",
   "description",
@@ -76,7 +74,6 @@ function initialValues(transaction?: Transaction, sourceId?: string): Transactio
       amount: transaction.amount,
       transaction_date: toLocalInput(new Date(transaction.transaction_date)),
       source_id: transaction.source_id,
-      card_id: transaction.card_id ?? NONE,
       category_id: transaction.category_id ?? NONE,
       status: transaction.status,
       description: transaction.description ?? "",
@@ -88,7 +85,6 @@ function initialValues(transaction?: Transaction, sourceId?: string): Transactio
     amount: "",
     transaction_date: toLocalInput(new Date()),
     source_id: sourceId ?? "",
-    card_id: NONE,
     category_id: NONE,
     status: "completed",
     description: "",
@@ -131,7 +127,6 @@ function TransactionForm({ transaction, defaultSourceId, onDone }: {
   onDone: () => void;
 }) {
   const sources = useMoneySources();
-  const cards = useCards();
   const categories = useCategories();
   const create = useCreateTransaction();
   const update = useUpdateTransaction();
@@ -144,17 +139,17 @@ function TransactionForm({ transaction, defaultSourceId, onDone }: {
   const { control, formState, register, setValue } = form;
   // Read during render so react-hook-form tracks which fields the user changed.
   const { dirtyFields } = formState;
-  const [type, sourceId, title] = useWatch({ control, name: ["transaction_type", "source_id", "title"] });
+  const [type, title] = useWatch({ control, name: ["transaction_type", "title"] });
   const isAdjustment = type.startsWith("adjustment");
 
-  if (sources.isPending || cards.isPending || categories.isPending) {
+  if (sources.isPending || categories.isPending) {
     return <LottieLoader label="Loading accounts" size="sm" className="py-8" />;
   }
-  if (sources.isError || cards.isError || categories.isError) {
-    const retry = () => Promise.all([sources.refetch(), cards.refetch(), categories.refetch()]);
+  if (sources.isError || categories.isError) {
+    const retry = () => Promise.all([sources.refetch(), categories.refetch()]);
     return (
       <ErrorState
-        message={errorMessage(sources.error ?? cards.error ?? categories.error)}
+        message={errorMessage(sources.error ?? categories.error)}
         onRetry={() => void retry()}
       />
     );
@@ -162,9 +157,6 @@ function TransactionForm({ transaction, defaultSourceId, onDone }: {
 
   // Inactive items stay selectable only when this transaction already uses them.
   const sourceOptions = sources.data.filter((s) => s.is_active || s.id === transaction?.source_id);
-  const cardOptions = cards.data.filter(
-    (c) => c.source_id === sourceId && (c.is_active || c.id === transaction?.card_id),
-  );
   const categoryOptions = categories.data.filter(
     (c) => c.category_type === type && (c.is_active || c.id === transaction?.category_id),
   );
@@ -173,7 +165,6 @@ function TransactionForm({ transaction, defaultSourceId, onDone }: {
   function onSubmit(values: TransactionFormValues) {
     const payload: TransactionCreate = {
       source_id: values.source_id,
-      card_id: values.card_id === NONE ? null : values.card_id,
       category_id: values.category_id === NONE ? null : values.category_id,
       title: values.title,
       description: orNull(values.description),
@@ -257,19 +248,12 @@ function TransactionForm({ transaction, defaultSourceId, onDone }: {
         </FormField>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <FormField id="tx-source" label="Money source" error={error("source_id")}>
+      <FormField id="tx-source" label="Money source" error={error("source_id")}>
           <Controller
             control={control}
             name="source_id"
             render={({ field }) => (
-              <Select
-                value={field.value}
-                onValueChange={(value) => {
-                  field.onChange(value);
-                  setValue("card_id", NONE, { shouldDirty: true });
-                }}
-              >
+              <Select value={field.value} onValueChange={field.onChange}>
                 <SelectTrigger id="tx-source" className="w-full" aria-invalid={!!error("source_id")}>
                   <SelectValue placeholder="Select a source" />
                 </SelectTrigger>
@@ -284,29 +268,6 @@ function TransactionForm({ transaction, defaultSourceId, onDone }: {
             )}
           />
         </FormField>
-        <FormField id="tx-card" label="Card" error={error("card_id")}>
-          <Controller
-            control={control}
-            name="card_id"
-            render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange} disabled={!sourceId}>
-                <SelectTrigger id="tx-card" className="w-full" aria-invalid={!!error("card_id")}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NONE}>No card</SelectItem>
-                  {cardOptions.map((card) => (
-                    <SelectItem key={card.id} value={card.id}>
-                      {card.card_name}
-                      {card.last_four_digits ? ` •••• ${card.last_four_digits}` : ""}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          />
-        </FormField>
-      </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <FormField

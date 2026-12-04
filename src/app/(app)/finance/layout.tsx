@@ -5,7 +5,7 @@ import { Badge, FinanceNav, PageHeader, QuickRecordButton } from "@/components";
 
 export const metadata: Metadata = {
   title: "Finance · June AI",
-  description: "Track money sources, cards, categories and transactions.",
+  description: "Track money sources, categories and transactions.",
 };
 
 export default function FinanceLayout({ children }: LayoutProps<"/finance">) {

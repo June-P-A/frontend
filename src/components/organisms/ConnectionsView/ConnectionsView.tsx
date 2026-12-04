@@ -2,7 +2,8 @@
 
 import { CalendarDaysIcon, CheckCircle2Icon, CircleDashedIcon, SendIcon, UnplugIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
 import { SectionHeader } from "@/components/molecules";
 import {
@@ -31,9 +32,23 @@ import { useTestDelivery } from "@/hooks/reminders";
 import { GOOGLE_CONNECT_URL, type GoogleStatus } from "@/lib/calendar";
 import type { Delivery } from "@/lib/reminders";
 
-type ConnectionsViewProps = { initial: { delivery: Delivery; google: GoogleStatus } };
+type ConnectionsViewProps = {
+  initial: { delivery: Delivery; google: GoogleStatus };
+  /** How connecting Google went, when Google has just sent the user back here. */
+  googleResult?: string;
+};
 
-export function ConnectionsView({ initial }: Readonly<ConnectionsViewProps>) {
+const GOOGLE_RESULTS: Record<string, () => void> = {
+  connected: () => toast.success("Google Calendar is connected."),
+  failed: () => toast.error("Google Calendar wasn't connected. Try again."),
+  login: () => toast.error("Log in again, then connect Google Calendar."),
+};
+
+export function ConnectionsView({ initial, googleResult }: Readonly<ConnectionsViewProps>) {
+  useEffect(() => {
+    if (googleResult) GOOGLE_RESULTS[googleResult]?.();
+  }, [googleResult]);
+
   return (
     <div className="flex flex-col gap-6">
       <SectionHeader
@@ -146,7 +161,7 @@ function GoogleCard({ initial }: Readonly<{ initial: GoogleStatus }>) {
             <li>On the OAuth consent screen, choose External and add your Gmail address as a test user.</li>
             <li>
               Under Credentials, create an <strong>OAuth client ID</strong> of type Web application, with this authorized
-              redirect URI: <Code>http://localhost:8000/api/v1/integrations/google/callback</Code>
+              redirect URI: <Code>http://localhost:3000/api/integrations/google/callback</Code> (your real address once deployed)
             </li>
             <li>
               Put the client ID and secret in the backend&rsquo;s <Code>.env</Code> as <Code>GOOGLE_CLIENT_ID</Code> and{" "}
@@ -161,7 +176,7 @@ function GoogleCard({ initial }: Readonly<{ initial: GoogleStatus }>) {
           <p className="text-xs text-muted-foreground">
             {connected
               ? "June asks you before it adds, moves or deletes anything."
-              : "Google opens in a new tab. When it says you're connected, come back here."}
+              : "Google asks you to allow access, then sends you back here."}
           </p>
           {connected ? (
             <Button variant="outline" size="sm" onClick={() => setConfirming(true)}>
@@ -169,7 +184,7 @@ function GoogleCard({ initial }: Readonly<{ initial: GoogleStatus }>) {
             </Button>
           ) : (
             <Button size="sm" asChild>
-              <a href={GOOGLE_CONNECT_URL} target="_blank" rel="noreferrer">
+              <a href={GOOGLE_CONNECT_URL}>
                 <CalendarDaysIcon data-icon="inline-start" /> Connect
               </a>
             </Button>

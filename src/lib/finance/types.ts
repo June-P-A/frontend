@@ -14,20 +14,14 @@ export type MoneySource = {
   current_balance: string;
   description: string | null;
   is_active: boolean;
+  bank_name: string | null;
+  branch: string | null;
+  account_holder: string | null;
+  /** "•••• 4821". The full number is only returned by the reveal endpoint. */
+  account_number_masked: string | null;
+  has_account_number: boolean;
   created_at: string;
   updated_at: string;
-};
-
-export type Card = {
-  id: string;
-  source_id: string;
-  card_name: string;
-  last_four_digits: string | null;
-  expiry_month: number | null;
-  expiry_year: number | null;
-  is_active: boolean;
-  description: string | null;
-  created_at: string;
 };
 
 export type Category = {
@@ -42,7 +36,6 @@ export type Category = {
 export type Transaction = {
   id: string;
   source_id: string;
-  card_id: string | null;
   category_id: string | null;
   title: string;
   description: string | null;
@@ -70,24 +63,25 @@ export type CategoryTotal = { category_id: string; name: string; total: string; 
 
 // ---- request bodies
 
-export type MoneySourceCreate = {
+type AccountDetails = {
+  bank_name: string | null;
+  branch: string | null;
+  account_holder: string | null;
+};
+
+export type MoneySourceCreate = AccountDetails & {
   name: string;
   source_type: SourceType;
   opening_balance: string;
   description: string | null;
   is_active: boolean;
+  /** Digits, spaces or dashes. Stored encrypted; never sent back. */
+  account_number: string | null;
 };
-export type MoneySourceUpdate = Partial<Pick<MoneySource, "name" | "source_type" | "description" | "is_active">>;
-
-export type CardCreate = {
-  source_id: string;
-  card_name: string;
-  last_four_digits: string | null;
-  expiry_month: number | null;
-  expiry_year: number | null;
-  description: string | null;
-};
-export type CardUpdate = Partial<Omit<CardCreate, "source_id">> & { is_active?: boolean };
+/** `account_number: null` removes the saved number; leaving it out keeps it. */
+export type MoneySourceUpdate = Partial<
+  Pick<MoneySource, "name" | "source_type" | "description" | "is_active"> & AccountDetails & { account_number: string | null }
+>;
 
 export type CategoryCreate = {
   name: string;
@@ -99,7 +93,6 @@ export type CategoryUpdate = Partial<Pick<Category, "name" | "description" | "is
 
 export type TransactionCreate = {
   source_id: string;
-  card_id: string | null;
   category_id: string | null;
   title: string;
   description: string | null;
@@ -113,7 +106,6 @@ export type TransactionUpdate = Partial<TransactionCreate>;
 export type TransactionQuery = {
   q?: string;
   source_id?: string;
-  card_id?: string;
   category_id?: string;
   transaction_type?: TransactionType;
   status?: TransactionStatus;

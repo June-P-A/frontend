@@ -1,24 +1,21 @@
 "use client";
 
-import { LandmarkIcon, LinkIcon, PencilIcon, PlusIcon, ReceiptTextIcon, SlidersHorizontalIcon } from "lucide-react";
+import { LandmarkIcon, PencilIcon, PlusIcon, ReceiptTextIcon, SlidersHorizontalIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
 import { Amount } from "@/components/atoms";
 import { EmptyState, QueryErrorBanner, SectionHeader, SegmentedBar, SourceCard } from "@/components/molecules";
 import { Button, Card, Label, Switch, Tabs, TabsList, TabsTrigger } from "@/components/ui";
-import { useCards, useMoneySources, useUpdateMoneySource } from "@/hooks/finance";
+import { useMoneySources, useUpdateMoneySource } from "@/hooks/finance";
 import {
-  activeCardsBySource,
   SOURCE_TYPE_LABELS,
   moneySign,
   sumMoney,
-  type Card as DebitCard,
   type MoneySource,
   type SourceType,
 } from "@/lib/finance";
 import { AdjustmentDialog } from "../AdjustmentDialog";
-import { CardFormDialog } from "../CardFormDialog";
 import { MoneySourceFormDialog } from "../MoneySourceFormDialog";
 
 type TypeFilter = SourceType | "all";
@@ -29,20 +26,17 @@ const TYPE_TABS: { value: TypeFilter; label: string }[] = [
   { value: "cash", label: "Cash" },
 ];
 
-export type AccountsData = { sources: MoneySource[]; cards: DebitCard[] };
+export type AccountsData = { sources: MoneySource[] };
 
-export function AccountsView({ initial }: { initial: AccountsData }) {
+export function AccountsView({ initial }: Readonly<{ initial: AccountsData }>) {
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
   const [sourceDialog, setSourceDialog] = useState<{ source?: MoneySource } | null>(null);
   const [adjusting, setAdjusting] = useState<MoneySource | null>(null);
-  const [linkingTo, setLinkingTo] = useState<string | null>(null);
 
   const sources = useMoneySources(initial.sources);
-  const cards = useCards(initial.cards);
   const update = useUpdateMoneySource();
 
   const all = sources.data ?? [];
-  const cardsBySource = activeCardsBySource(cards.data ?? []);
   const visible = typeFilter === "all" ? all : all.filter((source) => source.source_type === typeFilter);
   const active = all.filter((source) => source.is_active);
   const total = sumMoney(active.map((source) => source.current_balance));
@@ -63,7 +57,7 @@ export function AccountsView({ initial }: { initial: AccountsData }) {
         }
       />
 
-      <QueryErrorBanner queries={[sources, cards]} />
+      <QueryErrorBanner queries={[sources]} />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Tabs value={typeFilter} onValueChange={(value) => setTypeFilter(value as TypeFilter)}>
@@ -101,7 +95,6 @@ export function AccountsView({ initial }: { initial: AccountsData }) {
             <SourceCard
               key={source.id}
               source={source}
-              cards={cardsBySource.get(source.id) ?? []}
               headerAction={
                 <div className="flex items-center gap-1.5">
                   <Label htmlFor={`active-${source.id}`} className="text-[11px] font-normal text-muted-foreground">
@@ -130,11 +123,6 @@ export function AccountsView({ initial }: { initial: AccountsData }) {
                       </Link>
                     </Button>
                   </div>
-                  {source.source_type !== "cash" && source.is_active && (
-                    <Button size="xs" variant="ghost" onClick={() => setLinkingTo(source.id)}>
-                      <LinkIcon data-icon="inline-start" /> Link card
-                    </Button>
-                  )}
                 </>
               }
             />
@@ -158,11 +146,6 @@ export function AccountsView({ initial }: { initial: AccountsData }) {
         source={sourceDialog?.source}
       />
       <AdjustmentDialog source={adjusting} onOpenChange={(open) => !open && setAdjusting(null)} />
-      <CardFormDialog
-        open={linkingTo !== null}
-        onOpenChange={(open) => !open && setLinkingTo(null)}
-        defaultSourceId={linkingTo ?? undefined}
-      />
     </div>
   );
 }

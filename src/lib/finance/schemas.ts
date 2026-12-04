@@ -22,7 +22,6 @@ export const transactionFormSchema = z
     amount: positiveAmount,
     transaction_date: z.string().min(1, "Date is required"),
     source_id: z.string().min(1, "Choose a money source"),
-    card_id: z.string(),
     category_id: z.string(),
     status: z.enum(["pending", "completed", "cancelled"]),
     description: optionalText,
@@ -38,13 +37,33 @@ export const transactionFormSchema = z
   });
 export type TransactionFormValues = z.infer<typeof transactionFormSchema>;
 
-export const moneySourceFormSchema = z.object({
-  name: requiredText("Name", 100),
-  source_type: z.enum(["bank", "ewallet", "cash"]),
-  opening_balance: z.string().trim().regex(SIGNED_AMOUNT, "Enter an amount with up to 2 decimal places"),
-  description: optionalText,
-  is_active: z.boolean(),
-});
+const accountText = z.string().trim().max(100, "Must be at most 100 characters");
+const SEPARATORS = /[\s-]/g;
+
+/** What the backend keeps of a typed account number: digits only. */
+export const accountDigits = (value: string) => value.replace(SEPARATORS, "");
+
+export const moneySourceFormSchema = z
+  .object({
+    name: requiredText("Name", 100),
+    source_type: z.enum(["bank", "ewallet", "cash"]),
+    opening_balance: z.string().trim().regex(SIGNED_AMOUNT, "Enter an amount with up to 2 decimal places"),
+    description: optionalText,
+    is_active: z.boolean(),
+    bank_name: accountText,
+    branch: accountText,
+    account_holder: accountText,
+    /** Empty when editing means "keep the saved number". */
+    account_number: z.string().trim(),
+    /** Editing only: forget the saved number. */
+    remove_account_number: z.boolean(),
+  })
+  .superRefine((value, ctx) => {
+    const digits = accountDigits(value.account_number);
+    if (digits && !/^\d{6,20}$/.test(digits)) {
+      ctx.addIssue({ code: "custom", path: ["account_number"], message: "An account number is 6 to 20 digits" });
+    }
+  });
 export type MoneySourceFormValues = z.infer<typeof moneySourceFormSchema>;
 
 export const adjustmentFormSchema = z.object({
@@ -53,21 +72,6 @@ export const adjustmentFormSchema = z.object({
   description: requiredText("A reason", 500),
 });
 export type AdjustmentFormValues = z.infer<typeof adjustmentFormSchema>;
-
-export const cardFormSchema = z
-  .object({
-    source_id: z.string().min(1, "Choose a money source"),
-    card_name: requiredText("Card name", 100),
-    last_four_digits: z.string().trim().regex(/^(\d{4})?$/, "Enter exactly 4 digits"),
-    expiry_month: z.string(),
-    expiry_year: z.string(),
-    description: optionalText,
-  })
-  .refine((value) => Boolean(value.expiry_month) === Boolean(value.expiry_year), {
-    path: ["expiry_year"],
-    message: "Choose both month and year, or neither",
-  });
-export type CardFormValues = z.infer<typeof cardFormSchema>;
 
 export const categoryFormSchema = z.object({
   name: requiredText("Name", 80),

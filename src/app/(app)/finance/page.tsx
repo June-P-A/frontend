@@ -5,7 +5,6 @@ import {
   getCategoryTotals,
   getMonthlyCashflow,
   getTransactionSummary,
-  listCards,
   listCategories,
   listMoneySources,
   listTransactions,
@@ -24,9 +23,8 @@ export default function FinanceDashboardPage() {
 async function DashboardContent() {
   await connection(); // Per-request data: balances and "this month" depend on now.
   const since = monthStart();
-  const [sources, cards, categories, summary, monthly, expenses, recent] = await Promise.all([
+  const [sources, categories, summary, monthly, expenses, recent] = await Promise.all([
     listMoneySources().then(unwrap),
-    listCards().then(unwrap),
     listCategories().then(unwrap),
     getTransactionSummary({ date_from: since }).then(unwrap),
     getMonthlyCashflow(DASHBOARD_MONTHS).then(unwrap),
@@ -36,7 +34,7 @@ async function DashboardContent() {
 
   return (
     <DashboardView
-      initial={{ monthStart: since, sources, cards, categories, summary, monthly, expenses, recent }}
+      initial={{ monthStart: since, sources, categories, summary, monthly, expenses, recent }}
     />
   );
 }

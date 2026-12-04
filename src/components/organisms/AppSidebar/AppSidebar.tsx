@@ -3,6 +3,7 @@
 import {
   BellIcon,
   CalendarDaysIcon,
+  LogOutIcon,
   MessageSquareIcon,
   NotebookPenIcon,
   SettingsIcon,
@@ -27,6 +28,7 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui";
+import { logout } from "@/actions/auth";
 import { ThemeToggle } from "@/components/molecules";
 import { useDelivery, useGoogleStatus } from "@/hooks/connections";
 import { cn } from "@/lib/utils";
@@ -164,6 +166,14 @@ export function AppSidebar() {
           <NavLink item={{ href: "/settings", label: "Settings", icon: SettingsIcon }} pathname={pathname} />
           <SidebarMenuItem>
             <ThemeToggle />
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <form action={logout}>
+              <SidebarMenuButton type="submit" tooltip="Log out" className="text-muted-foreground">
+                <LogOutIcon />
+                <span>Log out</span>
+              </SidebarMenuButton>
+            </form>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>

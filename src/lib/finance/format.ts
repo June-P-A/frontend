@@ -77,10 +77,6 @@ export const formatTime = (iso: string) => timeFormat.format(new Date(iso));
 /** "2026-05" -> "May 26" */
 export const formatMonth = (month: string) => monthFormat.format(new Date(`${month}-01T00:00:00Z`));
 
-export function formatExpiry(month: number | null, year: number | null) {
-  if (!month || !year) return null;
-  return `${String(month).padStart(2, "0")}/${String(year).slice(-2)}`;
-}
 
 export const SOURCE_TYPE_LABELS = { bank: "Bank", ewallet: "E-Wallet", cash: "Cash" } as const;
 export const TRANSACTION_TYPE_LABELS = {

@@ -1,12 +1,13 @@
 ﻿import "server-only";
 
+import { hasSession } from "@/lib/auth/session";
+
 import { type ActionFailure, type ActionResult, GENERIC_ERROR_MESSAGE } from "./result";
 
-const BACKEND_URL = (
-  process.env.BACKEND_URL ??
-  process.env.NEXT_PUBLIC_BACKEND_URL ??
-  "http://localhost:8000"
-).replace(/\/$/, "");
+// The backend is only ever called from this server, never from the browser. Every call checks the user's login
+// first (this is the one place all data goes through), and carries the service key the backend requires.
+const BACKEND_URL = (process.env.BACKEND_URL ?? "http://localhost:8000").replace(/\/$/, "");
+const SERVICE_KEY = process.env.JUNE_SERVICE_KEY;
 const API_PREFIX = "/api/v1";
 const TIMEOUT_MS = 15_000;
 
@@ -24,6 +25,22 @@ class BackendError extends Error {
   constructor(readonly failure: ActionFailure) {
     super(failure.message);
   }
+}
+
+const UNAUTHORIZED: ActionFailure = {
+  code: "unauthorized",
+  message: "Your session has ended. Log in again.",
+  fields: null,
+};
+
+/** Headers every backend call carries. */
+export function serviceHeaders(extra?: Record<string, string>): Record<string, string> {
+  return { ...(SERVICE_KEY ? { "X-June-Service-Key": SERVICE_KEY } : {}), ...extra };
+}
+
+/** Throws unless the request comes from the logged-in owner. */
+export async function requireSession(): Promise<void> {
+  if (!(await hasSession())) throw new BackendError(UNAUTHORIZED);
 }
 
 const unavailable = (): ActionFailure => ({
@@ -61,12 +78,13 @@ async function toFailure(response: Response): Promise<ActionFailure> {
 
 export async function backendFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = "GET", body, query, timeoutMs = TIMEOUT_MS } = options;
+  await requireSession();
   let response: Response;
   try {
     response = await fetch(backendUrl(path, query), {
       method,
       cache: "no-store",
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      headers: serviceHeaders(body === undefined ? undefined : { "Content-Type": "application/json" }),
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(timeoutMs),
     });
@@ -82,9 +100,14 @@ export async function backendFetch<T>(path: string, options: RequestOptions = {}
 
 /** Proxy a file download (e.g. CSV export) from the backend without exposing its URL. */
 export async function backendDownload(path: string, query?: Record<string, QueryValue>): Promise<Response> {
+  if (!(await hasSession())) return Response.json({ error: UNAUTHORIZED }, { status: 401 });
   let upstream: Response;
   try {
-    upstream = await fetch(backendUrl(path, query), { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS) });
+    upstream = await fetch(backendUrl(path, query), {
+      cache: "no-store",
+      headers: serviceHeaders(),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
   } catch (error) {
     console.error(`[api] backend unreachable for download ${path}`, error);
     return Response.json({ error: unavailable() }, { status: 503 });

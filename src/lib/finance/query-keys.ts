@@ -6,7 +6,6 @@ const root = ["finance"] as const;
 export const financeKeys = {
   all: root,
   sources: () => [...root, "sources"] as const,
-  cards: () => [...root, "cards"] as const,
   categories: () => [...root, "categories"] as const,
   transactions: (filters?: TransactionFilters) =>
     filters ? ([...root, "transactions", filters] as const) : ([...root, "transactions"] as const),

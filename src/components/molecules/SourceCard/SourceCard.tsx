@@ -1,23 +1,23 @@
-import { BanknoteIcon, CreditCardIcon, LandmarkIcon, SmartphoneIcon } from "lucide-react";
+import { BanknoteIcon, LandmarkIcon, SmartphoneIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Amount, TypeBadge } from "@/components/atoms";
 import { Card } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { subtractMoney, type Card as DebitCard, type MoneySource } from "@/lib/finance";
+import { subtractMoney, type MoneySource } from "@/lib/finance";
+import { AccountNumber } from "../AccountNumber";
 
 const ICONS = { bank: LandmarkIcon, ewallet: SmartphoneIcon, cash: BanknoteIcon } as const;
 
 type SourceCardProps = {
   source: MoneySource;
-  cards: DebitCard[];
-  /** Compact cards (dashboard) skip the description and card list. */
+  /** Compact cards (dashboard) skip the description and the branch. */
   compact?: boolean;
   headerAction?: ReactNode;
   footer?: ReactNode;
 };
 
-export function SourceCard({ source, cards, compact = false, headerAction, footer }: SourceCardProps) {
+export function SourceCard({ source, compact = false, headerAction, footer }: Readonly<SourceCardProps>) {
   const Icon = ICONS[source.source_type];
   const change = subtractMoney(source.current_balance, source.opening_balance);
 
@@ -57,31 +57,32 @@ export function SourceCard({ source, cards, compact = false, headerAction, foote
         </div>
       </div>
 
-      {!compact && source.source_type !== "cash" && (
-        <div className="flex flex-col gap-2">
-          <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
-            <CreditCardIcon className="size-3.5" aria-hidden /> Linked cards ({cards.length})
-          </span>
-          {cards.length > 0 && (
-            <div className="grid grid-cols-2 gap-2">
-              {cards.map((card) => (
-                <div key={card.id} className="truncate rounded-md border bg-muted/50 px-2 py-1.5">
-                  <div className="truncate text-[11px] font-medium">{card.card_name}</div>
-                  <div className="font-mono text-[10px] text-muted-foreground">
-                    {card.last_four_digits ? `•••• ${card.last_four_digits}` : "No number"}
-                  </div>
-                </div>
-              ))}
-            </div>
+      {source.source_type !== "cash" && (source.bank_name || source.account_number_masked) && (
+        <dl className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1 text-xs">
+          {source.bank_name && (
+            <>
+              <dt className="text-muted-foreground">Bank</dt>
+              <dd className="truncate">
+                {source.bank_name}
+                {!compact && source.branch && <span className="text-muted-foreground"> · {source.branch}</span>}
+              </dd>
+            </>
           )}
-        </div>
-      )}
-
-      {compact && (
-        <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-          <CreditCardIcon className="size-3.5" aria-hidden />
-          {cards.length === 1 ? "1 linked card" : `${cards.length} linked cards`}
-        </span>
+          {source.account_number_masked && (
+            <>
+              <dt className="text-muted-foreground">Account</dt>
+              <dd>
+                <AccountNumber sourceId={source.id} masked={source.account_number_masked} />
+              </dd>
+            </>
+          )}
+          {!compact && source.account_holder && (
+            <>
+              <dt className="text-muted-foreground">Holder</dt>
+              <dd className="truncate">{source.account_holder}</dd>
+            </>
+          )}
+        </dl>
       )}
 
       {footer && <div className="flex items-center justify-between gap-2 border-t pt-3">{footer}</div>}

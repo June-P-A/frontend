@@ -3,7 +3,6 @@ import { connection } from "next/server";
 
 import {
   getTransactionSummary,
-  listCards,
   listCategories,
   listMoneySources,
   listTransactions,
@@ -25,13 +24,12 @@ export default function FinanceTransactionsPage({ searchParams }: PageProps<"/fi
 async function TransactionsContent({ searchParams }: { searchParams: SearchParams }) {
   await connection(); // Period filters are relative to now.
   const params = parseLedgerParams(await searchParams);
-  const [page, summary, sources, cards, categories] = await Promise.all([
+  const [page, summary, sources, categories] = await Promise.all([
     listTransactions(ledgerFilters(params)).then(unwrap),
     getTransactionSummary(ledgerQuery(params)).then(unwrap),
     listMoneySources().then(unwrap),
-    listCards().then(unwrap),
     listCategories().then(unwrap),
   ]);
 
-  return <TransactionsView initial={{ params, page, summary, sources, cards, categories }} />;
+  return <TransactionsView initial={{ params, page, summary, sources, categories }} />;
 }

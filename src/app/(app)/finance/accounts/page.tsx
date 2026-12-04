@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 
-import { listCards, listMoneySources } from "@/actions/finance";
+import { listMoneySources } from "@/actions/finance";
 import { AccountsView, PageLoader } from "@/components";
 import { unwrap } from "@/lib/finance";
 
@@ -16,6 +16,6 @@ export default function FinanceAccountsPage() {
 
 async function AccountsContent() {
   await connection();
-  const [sources, cards] = await Promise.all([listMoneySources().then(unwrap), listCards().then(unwrap)]);
-  return <AccountsView initial={{ sources, cards }} />;
+  const sources = await listMoneySources().then(unwrap);
+  return <AccountsView initial={{ sources }} />;
 }

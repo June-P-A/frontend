@@ -214,10 +214,10 @@ function NotConnected() {
     <EmptyState
       icon={CalendarPlusIcon}
       title="Connect your Google Calendar"
-      description="See your agenda here and let June add, move and find time for events. Google opens in a new tab; come back here when it says you're connected."
+      description="See your agenda here and let June add, move and find time for events. You'll come back here once Google has asked you."
       action={
         <Button asChild>
-          <a href={GOOGLE_CONNECT_URL} target="_blank" rel="noreferrer">
+          <a href={GOOGLE_CONNECT_URL}>
             <CalendarDaysIcon data-icon="inline-start" /> Connect Google Calendar
           </a>
         </Button>

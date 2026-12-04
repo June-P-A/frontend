@@ -2,7 +2,6 @@
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
-import { listCards } from "@/actions/finance/cards";
 import { listCategories } from "@/actions/finance/categories";
 import { getCategoryTotals, getMonthlyCashflow, getTransactionSummary } from "@/actions/finance/reports";
 import { listMoneySources } from "@/actions/finance/sources";
@@ -10,7 +9,6 @@ import { listTransactions } from "@/actions/finance/transactions";
 import {
   financeKeys,
   unwrap,
-  type Card,
   type Category,
   type CategoryBreakdownQuery,
   type CategoryTotal,
@@ -30,14 +28,6 @@ export function useMoneySources(initialData?: MoneySource[]) {
   return useQuery({
     queryKey: financeKeys.sources(),
     queryFn: async () => unwrap(await listMoneySources()),
-    initialData,
-  });
-}
-
-export function useCards(initialData?: Card[]) {
-  return useQuery({
-    queryKey: financeKeys.cards(),
-    queryFn: async () => unwrap(await listCards()),
     initialData,
   });
 }

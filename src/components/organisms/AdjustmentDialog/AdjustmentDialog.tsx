@@ -69,7 +69,6 @@ function AdjustmentForm({ source, onDone }: { source: MoneySource; onDone: () =>
     create.mutate(
       {
         source_id: source.id,
-        card_id: null,
         category_id: null,
         title: "Balance adjustment",
         description: values.description,

@@ -1,6 +1,9 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "motion/react";
+
+import { revealAccountNumbers } from "@/actions/finance/sources";
 
 import {
   ApprovalCard,
@@ -126,10 +129,43 @@ function MessagePart({
   }
 
   if (part.type === "text") {
-    return <MessageResponse isAnimating={animating}>{part.text}</MessageResponse>;
+    return <ReplyText text={part.text} animating={animating} />;
   }
 
   return null;
+}
+
+// The AI never sees account numbers. When asked for one it writes this placeholder, and the number is filled in
+// here, on the user's own screen. The saved conversation keeps only the placeholder.
+const ACCOUNT_NUMBER = /\{\{account_number:([0-9a-f-]{36})\}\}/g;
+const TICK = "`";
+
+/** Groups of four digits, easier to read out or check. */
+const grouped = (digits: string) => digits.replace(/(\d{4})(?=\d)/g, "$1 ");
+
+function ReplyText({ text, animating }: Readonly<{ text: string; animating: boolean }>) {
+  const ids = [...new Set([...text.matchAll(ACCOUNT_NUMBER)].map((match) => match[1]))];
+  const numbers = useQuery({
+    queryKey: ["account-numbers", ids],
+    queryFn: async () => {
+      const result = await revealAccountNumbers(ids);
+      return result.ok ? result.data : {};
+    },
+    enabled: ids.length > 0,
+    // Not kept in the cache: read again whenever the reply is shown again.
+    staleTime: 0,
+    gcTime: 0,
+  });
+  const shown =
+    ids.length === 0
+      ? text
+      : text.replace(ACCOUNT_NUMBER, (_, id: string) => {
+          const number = numbers.data?.[id];
+          if (number) return TICK + grouped(number) + TICK;
+          if (numbers.isPending) return `${TICK}•••• …${TICK}`;
+          return "(no account number saved: add it on the Accounts page)";
+        });
+  return <MessageResponse isAnimating={animating}>{shown}</MessageResponse>;
 }
 
 function isToolPart(part: ChatPart): part is ToolPart {

@@ -62,8 +62,8 @@ export const eventFormSchema = z
 
 export type EventFormValues = z.infer<typeof eventFormSchema>;
 
-/** Opened in the browser: the backend sends the user to Google, and Google back to a "you can close this tab" page. */
-export const GOOGLE_CONNECT_URL = `${(process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:8000").replace(/\/$/, "")}/api/v1/integrations/google/connect`;
+/** Starts connecting Google Calendar (this app checks the login, then sends the user to Google and back). */
+export const GOOGLE_CONNECT_URL = "/api/integrations/google/connect";
 
 export const calendarKeys = {
   all: ["calendar"] as const,
