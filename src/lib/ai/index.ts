@@ -1,8 +1,12 @@
 import { SCRIPT } from "./script";
 import type { ChatMessage } from "./types";
 
+export * from "./approvals";
 export * from "./backend";
+export * from "./errors";
+export * from "./models";
 export * from "./script";
+export * from "./threads";
 export * from "./transport";
 export * from "./types";
 

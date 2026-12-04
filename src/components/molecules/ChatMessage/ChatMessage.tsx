@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from "motion/react";
 
 import {
+  ApprovalCard,
   Message,
   MessageContent,
   MessageResponse,
@@ -17,6 +18,7 @@ import {
 } from "@/components";
 import {
   getMessageText,
+  type ApprovalAnswer,
   type ChatMessage as ChatMessageData,
   type ChatPart,
   type ToolPart,
@@ -25,9 +27,20 @@ import {
 type ChatMessageProps = {
   message: ChatMessageData;
   streaming?: boolean;
+  /** Answers picked for the agent's questions that are not sent yet, by question id. */
+  chosen?: Record<string, ApprovalAnswer>;
+  /** Stops the answer buttons, e.g. while a reply is being written. */
+  approvalsDisabled?: boolean;
+  onAnswer?: (interruptId: string, answer: ApprovalAnswer) => void;
 };
 
-export function ChatMessage({ message, streaming = false }: ChatMessageProps) {
+export function ChatMessage({
+  message,
+  streaming = false,
+  chosen,
+  approvalsDisabled,
+  onAnswer,
+}: ChatMessageProps) {
   const shouldReduceMotion = useReducedMotion();
 
   if (message.role === "user") {
@@ -54,6 +67,9 @@ export function ChatMessage({ message, streaming = false }: ChatMessageProps) {
             key={index}
             part={part}
             animating={streaming && index === lastIndex}
+            chosen={chosen}
+            approvalsDisabled={approvalsDisabled}
+            onAnswer={onAnswer}
           />
         ))}
       </MessageContent>
@@ -64,9 +80,15 @@ export function ChatMessage({ message, streaming = false }: ChatMessageProps) {
 function MessagePart({
   part,
   animating,
+  chosen,
+  approvalsDisabled,
+  onAnswer,
 }: {
   part: ChatPart;
   animating: boolean;
+  chosen?: Record<string, ApprovalAnswer>;
+  approvalsDisabled?: boolean;
+  onAnswer?: (interruptId: string, answer: ApprovalAnswer) => void;
 }) {
   if (part.type === "reasoning") {
     return (
@@ -74,6 +96,18 @@ function MessagePart({
         <ReasoningTrigger />
         <ReasoningContent>{part.text}</ReasoningContent>
       </Reasoning>
+    );
+  }
+
+  if (part.type === "data-approval") {
+    const { interruptId } = part.data;
+    return (
+      <ApprovalCard
+        approval={part.data}
+        chosen={chosen?.[interruptId]}
+        disabled={approvalsDisabled}
+        onAnswer={(answer) => onAnswer?.(interruptId, answer)}
+      />
     );
   }
 

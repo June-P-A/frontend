@@ -13,9 +13,11 @@ const TIMEOUT_MS = 15_000;
 type QueryValue = string | number | boolean | null | undefined;
 
 type RequestOptions = {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   query?: Record<string, QueryValue>;
+  /** For calls that legitimately take long, e.g. testing a model that has to load first. */
+  timeoutMs?: number;
 };
 
 class BackendError extends Error {
@@ -58,7 +60,7 @@ async function toFailure(response: Response): Promise<ActionFailure> {
 }
 
 export async function backendFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = "GET", body, query } = options;
+  const { method = "GET", body, query, timeoutMs = TIMEOUT_MS } = options;
   let response: Response;
   try {
     response = await fetch(backendUrl(path, query), {
@@ -66,7 +68,7 @@ export async function backendFetch<T>(path: string, options: RequestOptions = {}
       cache: "no-store",
       headers: body === undefined ? undefined : { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (error) {
     console.error(`[finance] backend unreachable for ${method} ${path}`, error);

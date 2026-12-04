@@ -6,6 +6,8 @@ export * from "./CashflowChart";
 export * from "./CategoryForm";
 export * from "./Chatbot";
 export * from "./DashboardView";
+export * from "./ModelFormDialog";
+export * from "./ModelsView";
 export * from "./MoneySourceFormDialog";
 export * from "./QuickRecordButton";
 export * from "./TransactionFormDialog";

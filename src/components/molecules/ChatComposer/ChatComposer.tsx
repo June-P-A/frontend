@@ -20,6 +20,8 @@ type ChatComposerProps = {
   /** Text the textarea starts with. Remount (change `key`) to apply a new one. */
   defaultValue?: string;
   status: ChatStatus;
+  /** Why typing is switched off, shown instead of the usual placeholder. */
+  lockedReason?: string;
   onSend: (text: string) => void;
   onStop: () => void;
 };
@@ -27,6 +29,7 @@ type ChatComposerProps = {
 export function ChatComposer({
   defaultValue,
   status,
+  lockedReason,
   onSend,
   onStop,
 }: ChatComposerProps) {
@@ -40,7 +43,8 @@ export function ChatComposer({
       <PromptInputBody>
         <PromptInputTextarea
           defaultValue={defaultValue}
-          placeholder="Ask the agent..."
+          placeholder={lockedReason ?? "Ask the agent..."}
+          disabled={lockedReason !== undefined}
           aria-label="Message"
         />
       </PromptInputBody>

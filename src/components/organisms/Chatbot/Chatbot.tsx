@@ -2,13 +2,28 @@
 
 import { useState } from "react";
 
-import type { ChatMode } from "@/lib/ai";
+import type { ChatMessage, ChatMode, ThreadSummary } from "@/lib/ai";
 
 import { ChatSession } from "./ChatSession";
 
-export function Chatbot() {
+type ChatbotProps = {
+  threadId: string;
+  initialMessages: ChatMessage[];
+  threads: ThreadSummary[];
+};
+
+export function Chatbot({ threadId, initialMessages, threads }: ChatbotProps) {
   const [mode, setMode] = useState<ChatMode>("live");
 
-  // The key remounts the session, so switching mode starts a clean conversation.
-  return <ChatSession key={mode} mode={mode} onModeChange={setMode} />;
+  // The key remounts the session, so opening another thread or switching mode starts clean.
+  return (
+    <ChatSession
+      key={`${threadId}:${mode}`}
+      mode={mode}
+      onModeChange={setMode}
+      threadId={threadId}
+      initialMessages={initialMessages}
+      threads={threads}
+    />
+  );
 }
