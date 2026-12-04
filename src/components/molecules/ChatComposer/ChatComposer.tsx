@@ -1,14 +1,9 @@
 "use client";
 
 import type { ChatStatus } from "ai";
-import { GlobeIcon, PaperclipIcon, TelescopeIcon } from "lucide-react";
 
 import {
   PromptInput,
-  PromptInputActionMenu,
-  PromptInputActionMenuContent,
-  PromptInputActionMenuItem,
-  PromptInputActionMenuTrigger,
   PromptInputBody,
   PromptInputFooter,
   PromptInputSubmit,
@@ -26,13 +21,7 @@ type ChatComposerProps = {
   onStop: () => void;
 };
 
-export function ChatComposer({
-  defaultValue,
-  status,
-  lockedReason,
-  onSend,
-  onStop,
-}: ChatComposerProps) {
+export function ChatComposer({ defaultValue, status, lockedReason, onSend, onStop }: Readonly<ChatComposerProps>) {
   return (
     <PromptInput
       onSubmit={({ text }) => {
@@ -43,30 +32,16 @@ export function ChatComposer({
       <PromptInputBody>
         <PromptInputTextarea
           defaultValue={defaultValue}
-          placeholder={lockedReason ?? "Ask the agent..."}
+          placeholder={lockedReason ?? "Ask June…"}
           disabled={lockedReason !== undefined}
           aria-label="Message"
         />
       </PromptInputBody>
       <PromptInputFooter>
         <PromptInputTools>
-          <PromptInputActionMenu>
-            <PromptInputActionMenuTrigger aria-label="Add context" />
-            <PromptInputActionMenuContent className="w-48">
-              <PromptInputActionMenuItem>
-                <PaperclipIcon />
-                Add Photos & Files
-              </PromptInputActionMenuItem>
-              <PromptInputActionMenuItem>
-                <TelescopeIcon />
-                Deep Research
-              </PromptInputActionMenuItem>
-              <PromptInputActionMenuItem>
-                <GlobeIcon />
-                Web Search
-              </PromptInputActionMenuItem>
-            </PromptInputActionMenuContent>
-          </PromptInputActionMenu>
+          <p className="px-2 text-[11px] text-muted-foreground">
+            <kbd className="font-sans">Enter</kbd> to send · <kbd className="font-sans">Shift + Enter</kbd> for a new line
+          </p>
         </PromptInputTools>
         <PromptInputSubmit status={status} onStop={onStop} />
       </PromptInputFooter>

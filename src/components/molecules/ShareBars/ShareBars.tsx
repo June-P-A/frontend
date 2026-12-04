@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 import { formatMoney, moneySign, toCents } from "@/lib/finance";
 
 // Neutral shades from darkest to lightest; extra items reuse the last shade.
-const SHADES = ["bg-zinc-900", "bg-zinc-600", "bg-zinc-400", "bg-zinc-300"];
+const SHADES = ["bg-foreground", "bg-foreground/65", "bg-foreground/40", "bg-foreground/25"];
 
 export type Share = { id: string; label: string; value: string };
 

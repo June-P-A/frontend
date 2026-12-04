@@ -17,7 +17,7 @@ export function StatCard({ label, icon: Icon, value, hint, iconClassName }: Stat
     <Card className="gap-2 p-4">
       <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
         <span>{label}</span>
-        <Icon className={cn("size-4 text-zinc-400", iconClassName)} aria-hidden />
+        <Icon className={cn("size-4 text-muted-foreground/70", iconClassName)} aria-hidden />
       </div>
       <div className="text-xl font-semibold tracking-tight">{value}</div>
       {hint && <div className="text-[11px] text-muted-foreground">{hint}</div>}

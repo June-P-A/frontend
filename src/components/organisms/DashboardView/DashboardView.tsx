@@ -117,8 +117,8 @@ export function DashboardView({ initial }: { initial: DashboardData }) {
         <StatCard
           label="Inflow this month"
           icon={ArrowDownLeftIcon}
-          iconClassName="text-emerald-600"
-          value={<Amount value={summary.data?.inflow ?? "0"} tone="auto" className="text-emerald-600" />}
+          iconClassName="text-emerald-600 dark:text-emerald-400"
+          value={<Amount value={summary.data?.inflow ?? "0"} tone="auto" className="text-emerald-600 dark:text-emerald-400" />}
           hint={`${summary.data?.inflow_count ?? 0} completed · income + adjustments in`}
         />
         <StatCard

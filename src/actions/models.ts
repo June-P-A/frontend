@@ -1,7 +1,7 @@
 "use server";
 
-import { backendFetch, toResult } from "@/lib/finance/api.server";
-import type { ActionResult } from "@/lib/finance";
+import { backendFetch, toResult } from "@/lib/api/api.server";
+import type { ActionResult } from "@/lib/api";
 import type {
   AgentAssignment,
   AgentName,
@@ -9,12 +9,18 @@ import type {
   LLMModel,
   ModelCreate,
   ModelTestResult,
+  ModelUpdate,
 } from "@/lib/ai/models";
 
 const path = (id: string) => `/llm-models/${encodeURIComponent(id)}`;
 
 export async function createModel(data: ModelCreate): Promise<ActionResult<LLMModel>> {
   return toResult(() => backendFetch<LLMModel>("/llm-models", { method: "POST", body: data }));
+}
+
+/** Send only what changed. A `null` key removes the saved one. */
+export async function updateModel(id: string, data: ModelUpdate): Promise<ActionResult<LLMModel>> {
+  return toResult(() => backendFetch<LLMModel>(path(id), { method: "PATCH", body: data }));
 }
 
 export async function deleteModel(id: string): Promise<ActionResult<void>> {

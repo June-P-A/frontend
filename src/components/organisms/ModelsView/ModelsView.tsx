@@ -1,6 +1,6 @@
 "use client";
 
-import { FlaskConicalIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { BrainIcon, FlaskConicalIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -31,7 +31,7 @@ import {
   Spinner,
 } from "@/components/ui";
 import { AGENTS, providerLabel, type AgentAssignment, type AgentName, type LLMModel } from "@/lib/ai";
-import type { ActionResult } from "@/lib/finance";
+import type { ActionResult } from "@/lib/api";
 import { ModelFormDialog } from "../ModelFormDialog";
 
 const NONE = "none";
@@ -41,9 +41,10 @@ type ModelsViewProps = {
   assignments: AgentAssignment[];
 };
 
-export function ModelsView({ models, assignments }: ModelsViewProps) {
+export function ModelsView({ models, assignments }: Readonly<ModelsViewProps>) {
   const router = useRouter();
-  const [adding, setAdding] = useState(false);
+  // `{}` adds a model; `{ model }` edits it.
+  const [editing, setEditing] = useState<{ model?: LLMModel } | null>(null);
   // What is being worked on, so only that control shows progress.
   const [busy, setBusy] = useState<string | null>(null);
   const byId = new Map(models.map((model) => [model.id, model]));
@@ -87,7 +88,7 @@ export function ModelsView({ models, assignments }: ModelsViewProps) {
         title="Models"
         description="Add the models your agents can use, then choose one for each agent."
         action={
-          <Button size="sm" onClick={() => setAdding(true)}>
+          <Button size="sm" onClick={() => setEditing({})}>
             <PlusIcon data-icon="inline-start" /> Add model
           </Button>
         }
@@ -156,7 +157,7 @@ export function ModelsView({ models, assignments }: ModelsViewProps) {
                     </SelectContent>
                   </Select>
                   {chosen?.is_local && fallback && !fallback.is_local && (
-                    <p className="text-xs text-amber-600">
+                    <p className="text-xs text-amber-600 dark:text-amber-400">
                       If the main model fails, your messages will be sent to {fallback.label}, which is hosted.
                     </p>
                   )}
@@ -184,12 +185,20 @@ export function ModelsView({ models, assignments }: ModelsViewProps) {
                     </p>
                   </div>
                   <Badge variant="outline">{model.is_local ? "On this computer" : "Hosted"}</Badge>
+                  {model.reasoning && (
+                    <Badge variant="outline" className="gap-1">
+                      <BrainIcon /> Thinking
+                    </Badge>
+                  )}
                   {model.supports_tools === null && <Badge variant="outline">Not tested</Badge>}
                   {model.supports_tools === true && <Badge variant="secondary">Tools OK</Badge>}
                   {model.supports_tools === false && <Badge variant="destructive">No tool support</Badge>}
                   <Button size="sm" variant="outline" onClick={() => test(model)} disabled={busy === `test:${model.id}`}>
                     {busy === `test:${model.id}` ? <Spinner data-icon="inline-start" /> : <FlaskConicalIcon data-icon="inline-start" />}
                     Test
+                  </Button>
+                  <Button size="icon" variant="ghost" aria-label={`Edit ${model.label}`} title="Edit" onClick={() => setEditing({ model })}>
+                    <PencilIcon />
                   </Button>
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
@@ -223,7 +232,7 @@ export function ModelsView({ models, assignments }: ModelsViewProps) {
         )}
       </section>
 
-      <ModelFormDialog open={adding} onOpenChange={setAdding} />
+      <ModelFormDialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)} model={editing?.model} />
     </div>
   );
 }

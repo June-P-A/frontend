@@ -1,7 +1,7 @@
 import "server-only";
 
-import { backendFetch, toResult } from "@/lib/finance/api.server";
-import type { ActionResult } from "@/lib/finance";
+import { backendFetch, toResult } from "@/lib/api/api.server";
+import type { ActionResult } from "@/lib/api";
 
 import type { AgentAssignment, LLMModel } from "./models";
 

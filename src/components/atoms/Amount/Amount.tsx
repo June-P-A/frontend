@@ -18,7 +18,7 @@ export function Amount({ value, type, tone = "neutral", className }: AmountProps
     <span
       className={cn(
         "font-mono tabular-nums",
-        colored && (negative ? "text-rose-600" : "text-emerald-600"),
+        colored && (negative ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"),
         className,
       )}
     >

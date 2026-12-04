@@ -18,6 +18,7 @@ import {
 } from "@/components";
 import {
   getMessageText,
+  humanize,
   type ApprovalAnswer,
   type ChatMessage as ChatMessageData,
   type ChatPart,
@@ -135,24 +136,34 @@ function isToolPart(part: ChatPart): part is ToolPart {
   return part.type.startsWith("tool-");
 }
 
+// The agents the Coordinator hands work to, by the name of the tool that calls them.
+const AGENT_TOOLS: Record<string, string> = {
+  ask_money_manager: "Money Manager",
+  ask_memorizer: "Memorizer",
+  ask_task_manager: "Task Manager",
+  run_dynamic_agent: "Helper",
+};
+
+const MAX_TITLE = 90;
+const clip = (text: string) => (text.length > MAX_TITLE ? `${text.slice(0, MAX_TITLE - 1)}…` : text);
+
+function toolTitle(name: string, input: Record<string, unknown> | undefined): string {
+  if (typeof input?.command === "string") return input.command; // the scripted demo
+  const agent = AGENT_TOOLS[name];
+  if (agent) return typeof input?.task === "string" ? `${agent}: ${clip(input.task)}` : agent;
+  return humanize(name);
+}
+
 /** Title and printable output for any tool, scripted (`runCommand`) or live. */
 function describeTool(part: ToolPart) {
   const name = part.type.slice("tool-".length);
   const input = part.input as Record<string, unknown> | undefined;
   const raw = part.output;
-  const output =
-    raw !== null && typeof raw === "object" && "stdout" in raw
-      ? raw.stdout
-      : raw;
+  const output = raw !== null && typeof raw === "object" && "stdout" in raw ? raw.stdout : raw;
 
   return {
-    title:
-      typeof input?.command === "string"
-        ? input.command
-        : input
-          ? `${name}(${Object.values(input).join(", ")})`
-          : name,
-    // Stringified so falsy results such as 0 still render.
-    output: output === undefined ? undefined : String(output),
+    title: toolTitle(name, input),
+    // Objects (e.g. a list of transactions) are shown as JSON; text as it is.
+    output: output === undefined ? undefined : typeof output === "object" ? JSON.stringify(output, null, 2) : String(output),
   };
 }

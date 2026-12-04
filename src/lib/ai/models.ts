@@ -84,6 +84,16 @@ export type ModelCreate = {
   reasoning: boolean;
 };
 
+/** The provider is fixed. `api_key: null` removes the saved key; leaving it out keeps it. */
+export type ModelUpdate = Partial<{
+  label: string;
+  model_name: string;
+  base_url: string | null;
+  api_key: string | null;
+  temperature: number;
+  reasoning: boolean;
+}>;
+
 export type AssignmentUpdate = { model_id: string; fallback_model_id: string | null };
 
 export const modelFormSchema = z
@@ -92,8 +102,14 @@ export const modelFormSchema = z
     label: z.string().trim().min(1, "Enter a name").max(80, "Use 80 characters or fewer"),
     model_name: z.string().trim().min(1, "Enter the model's name").max(200),
     base_url: z.string().trim(),
+    /** Empty when editing means "keep the saved key". */
     api_key: z.string().trim(),
     reasoning: z.boolean(),
+    temperature: z.number({ error: "Enter a number" }).min(0, "Use 0 to 2").max(2, "Use 0 to 2"),
+    /** Editing only: a key is saved already, so leaving the field empty is fine. */
+    has_key: z.boolean(),
+    /** Editing only: forget the saved key. */
+    remove_key: z.boolean(),
   })
   .superRefine((values, ctx) => {
     const provider = PROVIDERS.find((item) => item.value === values.provider);
@@ -103,7 +119,8 @@ export const modelFormSchema = z
     } else if (values.base_url && !/^https?:\/\/\S+$/.test(values.base_url)) {
       ctx.addIssue({ code: "custom", path: ["base_url"], message: "Start with http:// or https://" });
     }
-    if (provider.key === "required" && !values.api_key) {
+    const keepsKey = values.has_key && !values.remove_key;
+    if (provider.key === "required" && !values.api_key && !keepsKey) {
       ctx.addIssue({ code: "custom", path: ["api_key"], message: "This provider needs an API key" });
     }
   });

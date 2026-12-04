@@ -1,7 +1,7 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
-import { MessageCircleDashedIcon, SlidersHorizontalIcon, SquarePenIcon, WalletIcon } from "lucide-react";
+import { SparklesIcon, SquarePenIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -15,6 +15,8 @@ import {
   ConversationContent,
   ConversationEmptyState,
   ConversationScrollButton,
+  Separator,
+  SidebarTrigger,
   ThreadList,
 } from "@/components";
 import {
@@ -29,19 +31,15 @@ import {
   type ThreadSummary,
 } from "@/lib/ai";
 
-const COPY: Record<
-  ChatMode,
-  { subtitle: string; emptyDescription: string }
-> = {
+const COPY: Record<ChatMode, { emptyTitle: string; emptyDescription: string }> = {
   live: {
-    subtitle: "Ask June about your money, or just chat.",
+    emptyTitle: "How can I help?",
     emptyDescription:
-      "June can look up your accounts and spending, and record a transaction. Try “How much did I spend this month?”",
+      "Ask about your money, tell me something to remember, set a reminder, or plan your calendar. Try “How much did I spend this month?”",
   },
   demo: {
-    subtitle: "Ask the agent to change your code.",
-    emptyDescription:
-      "The agent can read your code, run commands and make changes. Press send to start.",
+    emptyTitle: "What should we build?",
+    emptyDescription: "The agent can read your code, run commands and make changes. Press send to start.",
   },
 };
 
@@ -91,40 +89,32 @@ export function ChatSession({ mode, onModeChange, threadId, initialMessages, thr
   const title = threads.find((thread) => thread.id === threadId)?.title ?? "New chat";
 
   return (
-    <div className="mx-auto flex h-dvh w-full max-w-3xl flex-col gap-4 p-4 sm:p-8">
-      <header className="flex items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="truncate font-medium">{title}</h1>
-          <p className="text-sm text-muted-foreground">{copy.subtitle}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button asChild variant="ghost" size="sm">
-            <Link href="/settings/models">
-              <SlidersHorizontalIcon data-icon="inline-start" /> Models
-            </Link>
-          </Button>
-          <Button asChild variant="ghost" size="sm">
-            <Link href="/finance">
-              <WalletIcon data-icon="inline-start" /> Finance
-            </Link>
-          </Button>
-          <ChatModeToggle mode={mode} onModeChange={onModeChange} />
-          <ThreadList threads={threads} currentId={threadId} />
-          <Button asChild variant="outline" size="icon" aria-label="New chat" title="New chat">
-            {/* Not prefetched: visiting "/" is what creates a new conversation id. */}
-            <Link href="/" prefetch={false}>
-              <SquarePenIcon />
-            </Link>
-          </Button>
-        </div>
+    <div className="flex h-dvh flex-col">
+      <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4 sm:px-6">
+        <SidebarTrigger className="-ml-1.5" />
+        <Separator orientation="vertical" className="mr-1 data-[orientation=vertical]:h-4" />
+        <h1 className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight">{title}</h1>
+        <ChatModeToggle mode={mode} onModeChange={onModeChange} />
+        <ThreadList threads={threads} currentId={threadId} />
+        <Button asChild variant="ghost" size="icon" aria-label="New chat" title="New chat">
+          {/* Not prefetched: visiting "/" is what creates a new conversation id. */}
+          <Link href="/" prefetch={false}>
+            <SquarePenIcon />
+          </Link>
+        </Button>
       </header>
 
+      <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-4 px-4 pb-4 sm:px-8 sm:pb-6">
       <Conversation className="min-h-0 flex-1">
         <ConversationContent aria-busy={busy}>
           {messages.length === 0 ? (
             <ConversationEmptyState
-              icon={<MessageCircleDashedIcon className="size-6" />}
-              title="What should we build?"
+              icon={
+                <span className="flex size-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
+                  <SparklesIcon className="size-5" />
+                </span>
+              }
+              title={copy.emptyTitle}
               description={copy.emptyDescription}
             />
           ) : (
@@ -168,6 +158,7 @@ export function ChatSession({ mode, onModeChange, threadId, initialMessages, thr
         }}
         onStop={stop}
       />
+      </div>
     </div>
   );
 }

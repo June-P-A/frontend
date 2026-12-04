@@ -18,7 +18,7 @@ export function CategoryItem({ category, total, action }: CategoryItemProps) {
     <Card className={cn("gap-2 p-3.5", !category.is_active && "opacity-70")}>
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
-          <span className={cn("size-2 shrink-0 rounded-full", income ? "bg-emerald-500" : "bg-zinc-800")} />
+          <span className={cn("size-2 shrink-0 rounded-full", income ? "bg-emerald-500" : "bg-foreground/80")} />
           <span className="truncate text-xs font-semibold">{category.name}</span>
         </div>
         <div className="flex shrink-0 items-center gap-1">

@@ -3,9 +3,9 @@ import { cn } from "@/lib/utils";
 import { STATUS_LABELS, type TransactionStatus } from "@/lib/finance";
 
 const STYLES: Record<TransactionStatus, string> = {
-  completed: "border-zinc-200 bg-zinc-50 text-zinc-700",
-  pending: "border-amber-200 bg-amber-50 text-amber-700",
-  cancelled: "border-zinc-200 bg-white text-zinc-400 line-through",
+  completed: "bg-muted text-foreground/80",
+  pending: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300",
+  cancelled: "bg-background text-muted-foreground line-through",
 };
 
 export function StatusBadge({ status }: { status: TransactionStatus }) {

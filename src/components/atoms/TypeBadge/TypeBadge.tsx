@@ -15,7 +15,9 @@ export function TypeBadge(props: TypeBadgeProps) {
       variant="outline"
       className={cn(
         "font-mono text-[10px] uppercase",
-        income ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-zinc-200 bg-zinc-50 text-zinc-600",
+        income
+          ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
+          : "bg-muted text-muted-foreground",
       )}
     >
       {label}
