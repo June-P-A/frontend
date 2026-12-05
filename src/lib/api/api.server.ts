@@ -49,7 +49,24 @@ const unavailable = (): ActionFailure => ({
   fields: null,
 });
 
+/** True if a segment would move up or stay put once the URL is resolved (".", "..", or the same percent-encoded). */
+function climbs(path: string): boolean {
+  return path.split("/").some((segment) => {
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(segment);
+    } catch {
+      return true;
+    }
+    return decoded === "." || decoded === ".." || decoded.includes("/") || decoded.includes("\\");
+  });
+}
+
 export function backendUrl(path: string, query?: Record<string, QueryValue>): string {
+  // An id such as ".." would otherwise turn "/notes/<id>" into a call to another endpoint.
+  if (!path.startsWith("/") || climbs(path.slice(1))) {
+    throw new BackendError({ code: "not_found", message: "That item doesn't exist.", fields: null });
+  }
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query ?? {})) {
     if (value !== undefined && value !== null && value !== "") params.set(key, String(value));
@@ -79,9 +96,10 @@ async function toFailure(response: Response): Promise<ActionFailure> {
 export async function backendFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = "GET", body, query, timeoutMs = TIMEOUT_MS } = options;
   await requireSession();
+  const url = backendUrl(path, query);
   let response: Response;
   try {
-    response = await fetch(backendUrl(path, query), {
+    response = await fetch(url, {
       method,
       cache: "no-store",
       headers: serviceHeaders(body === undefined ? undefined : { "Content-Type": "application/json" }),
@@ -101,9 +119,16 @@ export async function backendFetch<T>(path: string, options: RequestOptions = {}
 /** Proxy a file download (e.g. CSV export) from the backend without exposing its URL. */
 export async function backendDownload(path: string, query?: Record<string, QueryValue>): Promise<Response> {
   if (!(await hasSession())) return Response.json({ error: UNAUTHORIZED }, { status: 401 });
+  let url: string;
+  try {
+    url = backendUrl(path, query);
+  } catch (error) {
+    if (error instanceof BackendError) return Response.json({ error: error.failure }, { status: 404 });
+    throw error;
+  }
   let upstream: Response;
   try {
-    upstream = await fetch(backendUrl(path, query), {
+    upstream = await fetch(url, {
       cache: "no-store",
       headers: serviceHeaders(),
       signal: AbortSignal.timeout(TIMEOUT_MS),

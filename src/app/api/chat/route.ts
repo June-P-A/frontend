@@ -7,9 +7,28 @@ import { hasSession } from "@/lib/auth/session";
 const MAX_BODY = 64 * 1024;
 const STREAM_HEADER = "x-vercel-ai-ui-message-stream";
 
+/** The page that sent this is on this site: its Origin names the host the request came to (as server actions check). */
+function sameSite(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  const host = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() || request.headers.get("host");
+  if (!origin || !host) return false;
+  try {
+    return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(request: Request) {
   if (!(await hasSession())) {
     return Response.json({ error: { code: "unauthorized", message: "Log in first.", fields: null } }, { status: 401 });
+  }
+  // Only this site's own pages may post here (the session cookie alone would also come from a sibling site).
+  if (!sameSite(request) || !request.headers.get("content-type")?.startsWith("application/json")) {
+    return Response.json({ error: { code: "forbidden", message: "Not allowed.", fields: null } }, { status: 403 });
+  }
+  if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY) {
+    return Response.json({ error: { code: "too_large", message: "That message is too long.", fields: null } }, { status: 413 });
   }
   const body = await request.text();
   if (body.length > MAX_BODY) {

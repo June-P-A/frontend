@@ -37,6 +37,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything except Next's own files and static assets.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|animations/|.*\\.(?:png|jpg|svg|ico|lottie|json)$).*)"],
+  // Everything except Next's own files and static assets. Files by extension are skipped only outside /api, so
+  // no route handler can be reached without this check just because its path ends in ".json".
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|animations/|(?!api/).*\\.(?:png|jpg|svg|ico|lottie|json)$).*)"],
 };
