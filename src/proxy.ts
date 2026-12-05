@@ -21,6 +21,7 @@ async function loggedIn(request: NextRequest): Promise<boolean> {
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  if (pathname === "/privacy") return NextResponse.next(); // public: Google links to it from the consent screen
   const isLogin = pathname === "/login";
   const ok = await loggedIn(request);
 
