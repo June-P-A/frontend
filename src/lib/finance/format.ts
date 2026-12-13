@@ -1,12 +1,15 @@
-import type { TransactionType } from "./types";
+import type { RecordableType, Transaction, TransactionType } from "./types";
 
 // Dates are shown in one fixed zone so server-rendered and hydrated text always match.
 export const DISPLAY_TIME_ZONE = "Asia/Colombo";
 export const CURRENCY = "LKR";
 
-const INFLOW_TYPES: ReadonlySet<TransactionType> = new Set(["income", "adjustment_in"]);
+const INFLOW_TYPES: ReadonlySet<TransactionType> = new Set(["income", "adjustment_in", "transfer_in"]);
 
 export const isInflow = (type: TransactionType) => INFLOW_TYPES.has(type);
+
+/** One side of a transfer between the user's own sources. */
+export const isTransfer = (transaction: Pick<Transaction, "transfer_id">) => transaction.transfer_id !== null;
 
 // ---- exact money arithmetic on decimal strings (integer cents)
 
@@ -84,5 +87,9 @@ export const TRANSACTION_TYPE_LABELS = {
   expense: "Expense",
   adjustment_in: "Adjustment (+)",
   adjustment_out: "Adjustment (-)",
+  transfer_in: "Transfer in",
+  transfer_out: "Transfer out",
 } as const;
+/** The types the record-transaction form offers; transfers have their own action. */
+export const RECORDABLE_TYPES: readonly RecordableType[] = ["income", "expense", "adjustment_in", "adjustment_out"];
 export const STATUS_LABELS = { completed: "Completed", pending: "Pending", cancelled: "Cancelled" } as const;

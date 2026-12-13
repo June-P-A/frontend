@@ -4,8 +4,8 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { listCategories } from "@/actions/finance/categories";
 import { getCategoryTotals, getMonthlyCashflow, getTransactionSummary } from "@/actions/finance/reports";
-import { listMoneySources } from "@/actions/finance/sources";
-import { listTransactions } from "@/actions/finance/transactions";
+import { getSourceStatement, listMoneySources } from "@/actions/finance/sources";
+import { getTransfer, listTransactions } from "@/actions/finance/transactions";
 import {
   financeKeys,
   unwrap,
@@ -15,6 +15,8 @@ import {
   type MoneySource,
   type MonthlyCashflow,
   type Page,
+  type SourceStatement,
+  type StatementQuery,
   type Transaction,
   type TransactionFilters,
   type TransactionQuery,
@@ -72,5 +74,23 @@ export function useCategoryTotals(query: CategoryBreakdownQuery, initialData?: C
     queryKey: financeKeys.byCategory(query),
     queryFn: async () => unwrap(await getCategoryTotals(query)),
     initialData,
+  });
+}
+
+export function useSourceStatement(sourceId: string, query: StatementQuery, initialData?: SourceStatement) {
+  return useQuery({
+    queryKey: financeKeys.statement(sourceId, query),
+    queryFn: async () => unwrap(await getSourceStatement(sourceId, query)),
+    initialData,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Both sides of a transfer, to edit it. Off until there is one to load. */
+export function useTransfer(transferId: string | null) {
+  return useQuery({
+    queryKey: [...financeKeys.transactions(), "transfer", transferId],
+    queryFn: async () => unwrap(await getTransfer(transferId!)),
+    enabled: transferId !== null,
   });
 }

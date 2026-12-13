@@ -38,13 +38,14 @@ import {
 import {
   errorMessage,
   orNull,
+  RECORDABLE_TYPES,
   STATUS_LABELS,
   transactionFormSchema,
   TRANSACTION_TYPE_LABELS,
   type Transaction,
   type TransactionCreate,
   type TransactionFormValues,
-  type TransactionType,
+  type RecordableType,
   type TransactionUpdate,
 } from "@/lib/finance";
 
@@ -59,7 +60,7 @@ const FIELDS = [
   "status",
   "description",
 ] as const;
-const TYPES = Object.keys(TRANSACTION_TYPE_LABELS) as TransactionType[];
+const TYPES = RECORDABLE_TYPES;
 
 /** Value for a `datetime-local` input in the browser's time zone. */
 function toLocalInput(date: Date) {
@@ -69,7 +70,8 @@ function toLocalInput(date: Date) {
 function initialValues(transaction?: Transaction, sourceId?: string): TransactionFormValues {
   if (transaction) {
     return {
-      transaction_type: transaction.transaction_type,
+      // Transfers are edited in the transfer dialog, so this is always one of the recordable types.
+      transaction_type: transaction.transaction_type as RecordableType,
       title: transaction.title,
       amount: transaction.amount,
       transaction_date: toLocalInput(new Date(transaction.transaction_date)),

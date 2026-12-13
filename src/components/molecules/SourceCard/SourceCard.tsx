@@ -1,4 +1,5 @@
 import { BanknoteIcon, LandmarkIcon, SmartphoneIcon } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Amount, TypeBadge } from "@/components/atoms";
@@ -15,9 +16,11 @@ type SourceCardProps = {
   compact?: boolean;
   headerAction?: ReactNode;
   footer?: ReactNode;
+  /** Makes the name a link, e.g. to the source's statement. */
+  href?: string;
 };
 
-export function SourceCard({ source, compact = false, headerAction, footer }: Readonly<SourceCardProps>) {
+export function SourceCard({ source, compact = false, headerAction, footer, href }: Readonly<SourceCardProps>) {
   const Icon = ICONS[source.source_type];
   const change = subtractMoney(source.current_balance, source.opening_balance);
 
@@ -30,7 +33,18 @@ export function SourceCard({ source, compact = false, headerAction, footer }: Re
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h3 className="truncate text-sm font-semibold">{source.name}</h3>
+              <h3 className="truncate text-sm font-semibold">
+                {href ? (
+                  <Link
+                    href={href}
+                    className="underline-offset-4 decoration-muted-foreground/50 hover:underline focus-visible:underline"
+                  >
+                    {source.name}
+                  </Link>
+                ) : (
+                  source.name
+                )}
+              </h3>
               <TypeBadge kind="source" value={source.source_type} />
             </div>
             {!source.is_active && <p className="text-xs text-muted-foreground">Inactive</p>}

@@ -1,4 +1,4 @@
-import type { TransactionFilters, TransactionQuery, TransactionStatus, TransactionType } from "./types";
+import type { StatementQuery, TransactionFilters, TransactionQuery, TransactionStatus, TransactionType } from "./types";
 
 // Period boundaries use UTC calendar days so the server render and the browser build the
 // same query (and the backend groups months in UTC too).
@@ -38,7 +38,7 @@ export const DEFAULT_LEDGER_PARAMS: LedgerParams = {
   page: 1,
 };
 
-const TYPES: readonly string[] = ["income", "expense", "adjustment_in", "adjustment_out"];
+const TYPES: readonly string[] = ["income", "expense", "adjustment_in", "adjustment_out", "transfer_in", "transfer_out"];
 const STATUSES: readonly string[] = ["pending", "completed", "cancelled"];
 const PERIOD_VALUES: readonly string[] = PERIODS.map((period) => period.value);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -108,4 +108,33 @@ export function ledgerQuery(params: LedgerParams): TransactionQuery {
 
 export function ledgerFilters(params: LedgerParams): TransactionFilters {
   return { ...ledgerQuery(params), limit: PAGE_SIZE, offset: (params.page - 1) * PAGE_SIZE };
+}
+
+/** A money source's statement as it appears in the URL (`/finance/accounts/<id>?period=month&page=2`). */
+export type StatementParams = { period: Period; page: number };
+
+export const DEFAULT_STATEMENT_PARAMS: StatementParams = { period: "all", page: 1 };
+
+export function parseStatementParams(raw: RawParams): StatementParams {
+  const period = read(raw, "period");
+  const page = Number.parseInt(read(raw, "page"), 10);
+  return {
+    period: PERIOD_VALUES.includes(period) ? (period as Period) : DEFAULT_STATEMENT_PARAMS.period,
+    page: Number.isFinite(page) && page > 0 ? page : 1,
+  };
+}
+
+export function statementSearch(params: StatementParams): string {
+  const search = new URLSearchParams();
+  if (params.period !== DEFAULT_STATEMENT_PARAMS.period) search.set("period", params.period);
+  if (params.page !== 1) search.set("page", String(params.page));
+  const text = search.toString();
+  return text ? `?${text}` : "";
+}
+
+export function statementQuery(params: StatementParams): StatementQuery {
+  const query: StatementQuery = { limit: PAGE_SIZE, offset: (params.page - 1) * PAGE_SIZE };
+  const dateFrom = periodStart(params.period);
+  if (dateFrom) query.date_from = dateFrom;
+  return query;
 }

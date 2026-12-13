@@ -1,6 +1,6 @@
 "use client";
 
-import { LandmarkIcon, PencilIcon, PlusIcon, ReceiptTextIcon, SlidersHorizontalIcon } from "lucide-react";
+import { ArrowLeftRightIcon, LandmarkIcon, PencilIcon, PlusIcon, ReceiptTextIcon, SlidersHorizontalIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -17,6 +17,7 @@ import {
 } from "@/lib/finance";
 import { AdjustmentDialog } from "../AdjustmentDialog";
 import { MoneySourceFormDialog } from "../MoneySourceFormDialog";
+import { TransferDialog } from "../TransferDialog";
 
 type TypeFilter = SourceType | "all";
 const TYPE_TABS: { value: TypeFilter; label: string }[] = [
@@ -32,6 +33,7 @@ export function AccountsView({ initial }: Readonly<{ initial: AccountsData }>) {
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
   const [sourceDialog, setSourceDialog] = useState<{ source?: MoneySource } | null>(null);
   const [adjusting, setAdjusting] = useState<MoneySource | null>(null);
+  const [transferring, setTransferring] = useState(false);
 
   const sources = useMoneySources(initial.sources);
   const update = useUpdateMoneySource();
@@ -51,9 +53,14 @@ export function AccountsView({ initial }: Readonly<{ initial: AccountsData }>) {
         title="Accounts"
         description="Bank accounts, e-wallets and cash. Balances change only through completed transactions."
         action={
-          <Button size="sm" onClick={() => setSourceDialog({})}>
-            <PlusIcon data-icon="inline-start" /> Add money source
-          </Button>
+          <>
+            <Button size="sm" variant="outline" onClick={() => setTransferring(true)} disabled={active.length < 2}>
+              <ArrowLeftRightIcon data-icon="inline-start" /> Transfer money
+            </Button>
+            <Button size="sm" onClick={() => setSourceDialog({})}>
+              <PlusIcon data-icon="inline-start" /> Add money source
+            </Button>
+          </>
         }
       />
 
@@ -95,6 +102,7 @@ export function AccountsView({ initial }: Readonly<{ initial: AccountsData }>) {
             <SourceCard
               key={source.id}
               source={source}
+              href={`/finance/accounts/${source.id}`}
               headerAction={
                 <div className="flex items-center gap-1.5">
                   <Label htmlFor={`active-${source.id}`} className="text-[11px] font-normal text-muted-foreground">
@@ -118,8 +126,8 @@ export function AccountsView({ initial }: Readonly<{ initial: AccountsData }>) {
                       <PencilIcon data-icon="inline-start" /> Edit
                     </Button>
                     <Button asChild size="xs" variant="outline">
-                      <Link href={`/finance/transactions?source=${source.id}`}>
-                        <ReceiptTextIcon data-icon="inline-start" /> Transactions
+                      <Link href={`/finance/accounts/${source.id}`}>
+                        <ReceiptTextIcon data-icon="inline-start" /> Statement
                       </Link>
                     </Button>
                   </div>
@@ -146,6 +154,7 @@ export function AccountsView({ initial }: Readonly<{ initial: AccountsData }>) {
         source={sourceDialog?.source}
       />
       <AdjustmentDialog source={adjusting} onOpenChange={(open) => !open && setAdjusting(null)} />
+      <TransferDialog open={transferring} onOpenChange={setTransferring} />
     </div>
   );
 }

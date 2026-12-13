@@ -1,12 +1,33 @@
 "use server";
 
 import { backendFetch, toResult } from "@/lib/finance/api.server";
-import type { ActionResult, MoneySource, MoneySourceCreate, MoneySourceUpdate } from "@/lib/finance";
+import type {
+  ActionResult,
+  MoneySource,
+  MoneySourceCreate,
+  MoneySourceUpdate,
+  SourceStatement,
+  StatementQuery,
+} from "@/lib/finance";
 
 const path = (id: string) => `/money-sources/${encodeURIComponent(id)}`;
 
 export async function listMoneySources(): Promise<ActionResult<MoneySource[]>> {
   return toResult(() => backendFetch<MoneySource[]>("/money-sources"));
+}
+
+export async function getMoneySource(id: string): Promise<ActionResult<MoneySource>> {
+  return toResult(() => backendFetch<MoneySource>(path(id)));
+}
+
+/** The source's transactions, newest first, each with the balance before and after it. */
+export async function getSourceStatement(id: string, query: StatementQuery): Promise<ActionResult<SourceStatement>> {
+  return toResult(() => backendFetch<SourceStatement>(`${path(id)}/statement`, { query }));
+}
+
+/** Repair the kept balance from the ledger when the two have drifted apart. */
+export async function recalculateBalance(id: string): Promise<ActionResult<MoneySource>> {
+  return toResult(() => backendFetch<MoneySource>(`${path(id)}/recalculate-balance`, { method: "POST" }));
 }
 
 export async function createMoneySource(data: MoneySourceCreate): Promise<ActionResult<MoneySource>> {

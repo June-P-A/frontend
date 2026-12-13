@@ -2,7 +2,10 @@
 
 export type SourceType = "bank" | "cash" | "ewallet";
 export type CategoryType = "income" | "expense";
-export type TransactionType = "income" | "expense" | "adjustment_in" | "adjustment_out";
+/** What a user records directly. Transfers are made as a pair with the transfer action. */
+export type RecordableType = "income" | "expense" | "adjustment_in" | "adjustment_out";
+export type TransferType = "transfer_in" | "transfer_out";
+export type TransactionType = RecordableType | TransferType;
 export type TransactionStatus = "pending" | "completed" | "cancelled";
 
 export type MoneySource = {
@@ -43,6 +46,10 @@ export type Transaction = {
   transaction_type: TransactionType;
   status: TransactionStatus;
   transaction_date: string;
+  /** Both legs of a transfer share this id. */
+  transfer_id: string | null;
+  /** On a transfer leg, the source on the other side. */
+  counterpart_source_id: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -60,6 +67,40 @@ export type TransactionSummary = {
 export type MonthlyCashflow = { month: string; inflow: string; outflow: string };
 
 export type CategoryTotal = { category_id: string; name: string; total: string; count: number };
+
+/** A transaction with the source's balance just before and after it (equal for pending and cancelled). */
+export type StatementEntry = Transaction & { balance_before: string; balance_after: string };
+
+/** A money source's ledger with running balances, worked out by the backend when asked. */
+export type SourceStatement = {
+  source_id: string;
+  name: string;
+  currency: string;
+  /** Balance at the start of the period. */
+  opening_balance: string;
+  /** Balance at the end of the period. */
+  closing_balance: string;
+  current_balance: string;
+  ledger_balance: string;
+  /** False when the kept balance drifted from the ledger; recalculating repairs it. */
+  balance_matches: boolean;
+  page: Page<StatementEntry>;
+};
+
+export type StatementQuery = { date_from?: string; date_to?: string; limit: number; offset: number };
+
+export type Transfer = {
+  transfer_id: string;
+  from_source_id: string;
+  to_source_id: string;
+  amount: string;
+  title: string;
+  description: string | null;
+  status: TransactionStatus;
+  transaction_date: string;
+  /** The leg out of `from_source_id`, then the leg into `to_source_id`. */
+  legs: [Transaction, Transaction];
+};
 
 // ---- request bodies
 
@@ -97,7 +138,7 @@ export type TransactionCreate = {
   title: string;
   description: string | null;
   amount: string;
-  transaction_type: TransactionType;
+  transaction_type: RecordableType;
   status: TransactionStatus;
   transaction_date: string;
 };
@@ -115,3 +156,14 @@ export type TransactionQuery = {
 export type TransactionFilters = TransactionQuery & { limit: number; offset: number };
 
 export type CategoryBreakdownQuery = { category_type: CategoryType; date_from?: string; date_to?: string };
+
+export type TransferCreate = {
+  from_source_id: string;
+  to_source_id: string;
+  amount: string;
+  title: string;
+  description: string | null;
+  status: TransactionStatus;
+  transaction_date: string;
+};
+export type TransferUpdate = Partial<TransferCreate>;

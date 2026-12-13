@@ -81,5 +81,25 @@ export const categoryFormSchema = z.object({
 });
 export type CategoryFormValues = z.infer<typeof categoryFormSchema>;
 
+export const transferFormSchema = z
+  .object({
+    from_source_id: z.string().min(1, "Choose where the money comes from"),
+    to_source_id: z.string().min(1, "Choose where the money goes"),
+    amount: positiveAmount,
+    title: requiredText("Title", 150),
+    transaction_date: z.string().min(1, "Date is required"),
+    status: z.enum(["pending", "completed", "cancelled"]),
+    description: optionalText,
+  })
+  .superRefine((value, ctx) => {
+    if (value.from_source_id && value.from_source_id === value.to_source_id) {
+      ctx.addIssue({ code: "custom", path: ["to_source_id"], message: "Choose a different source to move money into" });
+    }
+    if (Number.isNaN(new Date(value.transaction_date).getTime())) {
+      ctx.addIssue({ code: "custom", path: ["transaction_date"], message: "Enter a valid date" });
+    }
+  });
+export type TransferFormValues = z.infer<typeof transferFormSchema>;
+
 /** Empty form strings become null for optional backend fields. */
 export const orNull = (value: string) => (value.trim() ? value.trim() : null);

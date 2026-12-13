@@ -1,4 +1,4 @@
-import type { CategoryBreakdownQuery, TransactionFilters, TransactionQuery } from "./types";
+import type { CategoryBreakdownQuery, StatementQuery, TransactionFilters, TransactionQuery } from "./types";
 
 const root = ["finance"] as const;
 
@@ -13,6 +13,10 @@ export const financeKeys = {
     query ? ([...root, "summary", query] as const) : ([...root, "summary"] as const),
   monthly: (months?: number) =>
     months ? ([...root, "monthly", months] as const) : ([...root, "monthly"] as const),
+  statement: (sourceId?: string, query?: StatementQuery) =>
+    sourceId
+      ? ([...root, "statement", sourceId, ...(query ? [query] : [])] as const)
+      : ([...root, "statement"] as const),
   byCategory: (query?: CategoryBreakdownQuery) =>
     query ? ([...root, "by-category", query] as const) : ([...root, "by-category"] as const),
 };
