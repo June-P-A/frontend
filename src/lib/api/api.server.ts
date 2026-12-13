@@ -10,6 +10,8 @@ const BACKEND_URL = (process.env.BACKEND_URL ?? "http://localhost:8000").replace
 const SERVICE_KEY = process.env.JUNE_SERVICE_KEY;
 const API_PREFIX = "/api/v1";
 const TIMEOUT_MS = 15_000;
+const READ_TIMEOUT_MS = 20_000;
+const RETRY_DELAY_MS = 500;
 
 type QueryValue = string | number | boolean | null | undefined;
 
@@ -93,22 +95,55 @@ async function toFailure(response: Response): Promise<ActionFailure> {
   return { code: "request_failed", message: "The request could not be completed.", fields: null };
 }
 
+/** Statuses that mean the backend (or Vercel in front of it) wasn't ready, not that the request was wrong. */
+const NOT_READY = new Set([502, 503, 504]);
+
+/** The one retry of a read, after a short pause; whatever it gets is final. */
+async function sendAgain(
+  send: () => Promise<Response>,
+  unreachable: (error: unknown) => BackendError,
+  what: string,
+): Promise<Response> {
+  console.warn(`[api] backend not ready for ${what}; trying once more`);
+  await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+  try {
+    return await send();
+  } catch (error) {
+    throw unreachable(error);
+  }
+}
+
 export async function backendFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = "GET", body, query, timeoutMs = TIMEOUT_MS } = options;
+  const { method = "GET", body, query } = options;
+  // A read waits longer and is tried twice: after a quiet spell the backend has to start first, and by the
+  // second try it has. A write is sent once, so nothing is ever recorded twice.
+  const reads = method === "GET";
+  const timeoutMs = options.timeoutMs ?? (reads ? READ_TIMEOUT_MS : TIMEOUT_MS);
   await requireSession();
   const url = backendUrl(path, query);
-  let response: Response;
-  try {
-    response = await fetch(url, {
+  const send = () =>
+    fetch(url, {
       method,
       cache: "no-store",
       headers: serviceHeaders(body === undefined ? undefined : { "Content-Type": "application/json" }),
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(timeoutMs),
     });
-  } catch (error) {
+
+  const unreachable = (error: unknown) => {
     console.error(`[api] backend unreachable for ${method} ${path}`, error);
-    throw new BackendError(unavailable());
+    return new BackendError(unavailable());
+  };
+
+  let response: Response | null = null;
+  try {
+    response = await send();
+  } catch (error) {
+    if (!reads) throw unreachable(error);
+  }
+  // Only reads get here without a response, so a write is never sent twice.
+  if (response === null || (reads && NOT_READY.has(response.status))) {
+    response = await sendAgain(send, unreachable, `${method} ${path}`);
   }
 
   if (!response.ok) throw new BackendError(await toFailure(response));

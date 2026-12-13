@@ -159,6 +159,7 @@ export function DashboardView({ initial }: { initial: DashboardData }) {
                 key={source.id}
                 compact
                 source={source}
+                href={`/finance/accounts/${source.id}`}
               />
             ))}
           </div>

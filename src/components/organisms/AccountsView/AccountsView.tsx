@@ -1,7 +1,6 @@
 "use client";
 
-import { ArrowLeftRightIcon, LandmarkIcon, PencilIcon, PlusIcon, ReceiptTextIcon, SlidersHorizontalIcon } from "lucide-react";
-import Link from "next/link";
+import { ArrowLeftRightIcon, LandmarkIcon, PencilIcon, PlusIcon, SlidersHorizontalIcon } from "lucide-react";
 import { useState } from "react";
 
 import { Amount } from "@/components/atoms";
@@ -124,11 +123,6 @@ export function AccountsView({ initial }: Readonly<{ initial: AccountsData }>) {
                     </Button>
                     <Button size="xs" variant="outline" onClick={() => setSourceDialog({ source })}>
                       <PencilIcon data-icon="inline-start" /> Edit
-                    </Button>
-                    <Button asChild size="xs" variant="outline">
-                      <Link href={`/finance/accounts/${source.id}`}>
-                        <ReceiptTextIcon data-icon="inline-start" /> Statement
-                      </Link>
                     </Button>
                   </div>
                 </>

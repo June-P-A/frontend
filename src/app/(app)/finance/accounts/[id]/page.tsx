@@ -23,25 +23,32 @@ export default function SourceStatementPage({ params, searchParams }: Props) {
   );
 }
 
-async function StatementContent({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
+async function StatementContent({ params, searchParams }: Readonly<Pick<Props, "params" | "searchParams">>) {
   await connection(); // Period filters are relative to now.
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const statementParams = parseStatementParams(await searchParams);
   const query = statementQuery(statementParams);
 
-  const statement = await getSourceStatement(id, query);
-  if (!statement.ok && statement.error.code === "not_found") notFound();
-  const [summary, sources, categories] = await Promise.all([
-    getTransactionSummary({ source_id: id, date_from: query.date_from }).then(unwrap),
-    listMoneySources().then(unwrap),
-    listCategories().then(unwrap),
+  // All at once: one slow start of the backend is then waited for once, not once per call.
+  const [statement, summary, sources, categories] = await Promise.all([
+    getSourceStatement(id, query),
+    getTransactionSummary({ source_id: id, date_from: query.date_from }),
+    listMoneySources(),
+    listCategories(),
   ]);
+  if (!statement.ok && statement.error.code === "not_found") notFound();
 
   return (
     <SourceStatementView
       sourceId={id}
-      initial={{ params: statementParams, statement: unwrap(statement), summary, sources, categories }}
+      initial={{
+        params: statementParams,
+        statement: unwrap(statement),
+        summary: unwrap(summary),
+        sources: unwrap(sources),
+        categories: unwrap(categories),
+      }}
     />
   );
 }

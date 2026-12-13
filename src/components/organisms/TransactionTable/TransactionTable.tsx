@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeftRightIcon, CheckIcon, MoreHorizontalIcon, PencilIcon, Trash2Icon, XIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { type MouseEvent, useMemo, useState } from "react";
 
 import { Amount, StatusBadge } from "@/components/atoms";
 import {
@@ -48,6 +48,7 @@ import {
   type Transaction,
   type TransactionStatus,
 } from "@/lib/finance";
+import { TransactionDetailSheet } from "../TransactionDetailSheet";
 import { TransactionFormDialog } from "../TransactionFormDialog";
 import { TransferDialog } from "../TransferDialog";
 
@@ -71,6 +72,9 @@ type TransactionTableProps = {
 
 const hasBalances = (row: Row): row is StatementEntry => "balance_after" in row;
 
+/** Keeps a click on the row's menu (and its items, which React bubbles out of their portal) from opening the row. */
+const stop = (event: MouseEvent) => event.stopPropagation();
+
 export function TransactionTable({
   transactions,
   sources,
@@ -83,6 +87,8 @@ export function TransactionTable({
 }: Readonly<TransactionTableProps>) {
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [deleting, setDeleting] = useState<Transaction | null>(null);
+  // The transaction open in the details sheet.
+  const [viewing, setViewing] = useState<Transaction | null>(null);
   const update = useUpdateTransaction();
   const updateTransfer = useUpdateTransfer();
   const remove = useDeleteTransaction();
@@ -137,6 +143,29 @@ export function TransactionTable({
     </DropdownMenu>
   );
 
+  // Editing or deleting from the sheet closes it first, so only one dialog is ever open.
+  const moveFromSheet = (transaction: Transaction, open: (transaction: Transaction) => void) => {
+    setViewing(null);
+    open(transaction);
+  };
+
+  // The title is a button, so the row can be opened from the keyboard; a click anywhere on the row opens it too.
+  const title = (transaction: Transaction, size?: string) => (
+    <button
+      type="button"
+      className={cn(
+        "block max-w-full truncate text-left font-medium underline-offset-4 decoration-muted-foreground/50 outline-none hover:underline focus-visible:underline focus-visible:ring-2 focus-visible:ring-ring rounded-sm",
+        size,
+      )}
+      onClick={(event) => {
+        event.stopPropagation();
+        setViewing(transaction);
+      }}
+    >
+      {transaction.title}
+    </button>
+  );
+
   const typeBadge = (transaction: Transaction) => (
     <Badge variant="outline" className="max-w-full gap-1 font-medium">
       {isTransfer(transaction) && <ArrowLeftRightIcon className="size-3 text-muted-foreground" aria-hidden />}
@@ -173,13 +202,13 @@ export function TransactionTable({
             {transactions.map((transaction) => {
               const moves = transaction.status === "completed";
               return (
-                <TableRow key={transaction.id}>
+                <TableRow key={transaction.id} className="cursor-pointer" onClick={() => setViewing(transaction)}>
                   <TableCell className="whitespace-nowrap font-mono">
                     <div className="font-medium">{formatDate(transaction.transaction_date)}</div>
                     <div className="text-[10px] text-muted-foreground">{formatTime(transaction.transaction_date)}</div>
                   </TableCell>
                   <TableCell className="max-w-64">
-                    <div className="truncate font-medium">{transaction.title}</div>
+                    {title(transaction)}
                     {transaction.description && (
                       <div className="truncate text-[11px] text-muted-foreground">{transaction.description}</div>
                     )}
@@ -211,7 +240,7 @@ export function TransactionTable({
                       </TableCell>
                     </>
                   )}
-                  {editable && <TableCell>{menu(transaction)}</TableCell>}
+                  {editable && <TableCell onClick={stop}>{menu(transaction)}</TableCell>}
                 </TableRow>
               );
             })}
@@ -222,10 +251,14 @@ export function TransactionTable({
       {stackOnMobile && (
         <ul className={cn("divide-y transition-opacity sm:hidden", stale && "opacity-60")}>
           {transactions.map((transaction) => (
-            <li key={transaction.id} className="flex items-start gap-3 px-4 py-3">
+            <li
+              key={transaction.id}
+              className="flex cursor-pointer items-start gap-3 px-4 py-3 transition-colors hover:bg-muted/50"
+              onClick={() => setViewing(transaction)}
+            >
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-3">
-                  <span className="truncate text-sm font-medium">{transaction.title}</span>
+                  {title(transaction, "text-sm")}
                   <span className="shrink-0 text-sm font-medium">{amount(transaction)}</span>
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
@@ -246,11 +279,21 @@ export function TransactionTable({
                   </div>
                 )}
               </div>
-              {editable && menu(transaction)}
+              {editable && <div onClick={stop}>{menu(transaction)}</div>}
             </li>
           ))}
         </ul>
       )}
+
+      <TransactionDetailSheet
+        transaction={viewing}
+        sources={lookups.sources}
+        categories={lookups.categories}
+        label={viewing ? label(viewing) : ""}
+        onClose={() => setViewing(null)}
+        onEdit={editable ? (transaction) => moveFromSheet(transaction, setEditing) : undefined}
+        onDelete={editable ? (transaction) => moveFromSheet(transaction, setDeleting) : undefined}
+      />
 
       {editable && (
         <>

@@ -5,7 +5,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { listCategories } from "@/actions/finance/categories";
 import { getCategoryTotals, getMonthlyCashflow, getTransactionSummary } from "@/actions/finance/reports";
 import { getSourceStatement, listMoneySources } from "@/actions/finance/sources";
-import { getTransfer, listTransactions } from "@/actions/finance/transactions";
+import { getTransactionBalances, getTransfer, listTransactions } from "@/actions/finance/transactions";
 import {
   financeKeys,
   unwrap,
@@ -18,6 +18,7 @@ import {
   type SourceStatement,
   type StatementQuery,
   type Transaction,
+  type TransactionBalances,
   type TransactionFilters,
   type TransactionQuery,
   type TransactionSummary,
@@ -92,5 +93,14 @@ export function useTransfer(transferId: string | null) {
     queryKey: [...financeKeys.transactions(), "transfer", transferId],
     queryFn: async () => unwrap(await getTransfer(transferId!)),
     enabled: transferId !== null,
+  });
+}
+
+/** The source's balance just before and after one transaction (both sides for a transfer), while it is open. */
+export function useTransactionBalances(transactionId: string | null) {
+  return useQuery<TransactionBalances>({
+    queryKey: financeKeys.transactionBalances(transactionId),
+    queryFn: async () => unwrap(await getTransactionBalances(transactionId!)),
+    enabled: transactionId !== null,
   });
 }

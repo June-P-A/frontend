@@ -19,6 +19,7 @@ export * from "./QuickRecordButton";
 export * from "./ReminderFormDialog";
 export * from "./RemindersView";
 export * from "./SourceStatementView";
+export * from "./TransactionDetailSheet";
 export * from "./TransactionFormDialog";
 export * from "./TransactionTable";
 export * from "./TransactionsView";

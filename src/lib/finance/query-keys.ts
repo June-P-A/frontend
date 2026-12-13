@@ -9,6 +9,8 @@ export const financeKeys = {
   categories: () => [...root, "categories"] as const,
   transactions: (filters?: TransactionFilters) =>
     filters ? ([...root, "transactions", filters] as const) : ([...root, "transactions"] as const),
+  /** Under `transactions()`, so every change to a transaction refreshes it. */
+  transactionBalances: (transactionId: string | null) => [...root, "transactions", "balances", transactionId] as const,
   summary: (query?: TransactionQuery) =>
     query ? ([...root, "summary", query] as const) : ([...root, "summary"] as const),
   monthly: (months?: number) =>

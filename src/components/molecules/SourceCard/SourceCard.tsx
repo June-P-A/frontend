@@ -1,4 +1,4 @@
-import { BanknoteIcon, LandmarkIcon, SmartphoneIcon } from "lucide-react";
+import { BanknoteIcon, ChevronRightIcon, LandmarkIcon, SmartphoneIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -16,7 +16,7 @@ type SourceCardProps = {
   compact?: boolean;
   headerAction?: ReactNode;
   footer?: ReactNode;
-  /** Makes the name a link, e.g. to the source's statement. */
+  /** Makes the whole card open this link, e.g. the source's statement. Its buttons keep doing their own thing. */
   href?: string;
 };
 
@@ -25,7 +25,14 @@ export function SourceCard({ source, compact = false, headerAction, footer, href
   const change = subtractMoney(source.current_balance, source.opening_balance);
 
   return (
-    <Card className={cn("gap-4 p-4", !source.is_active && "opacity-70")}>
+    <Card
+      className={cn(
+        "gap-4 p-4",
+        !source.is_active && "opacity-70",
+        href &&
+          "relative cursor-pointer transition-[translate,box-shadow] duration-200 hover:-translate-y-px hover:shadow-md hover:ring-foreground/20 has-[[data-card-link]:focus-visible]:ring-2 has-[[data-card-link]:focus-visible]:ring-ring motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+      )}
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex size-9 shrink-0 items-center justify-center rounded-md border bg-muted">
@@ -35,10 +42,9 @@ export function SourceCard({ source, compact = false, headerAction, footer, href
             <div className="flex items-center gap-2">
               <h3 className="truncate text-sm font-semibold">
                 {href ? (
-                  <Link
-                    href={href}
-                    className="underline-offset-4 decoration-muted-foreground/50 hover:underline focus-visible:underline"
-                  >
+                  // Stretched over the card, so a click anywhere on it opens the link: one link for keyboards
+                  // and screen readers, and the controls on the card sit above it (`relative z-10`).
+                  <Link href={href} data-card-link className="outline-none after:absolute after:inset-0">
                     {source.name}
                   </Link>
                 ) : (
@@ -46,11 +52,17 @@ export function SourceCard({ source, compact = false, headerAction, footer, href
                 )}
               </h3>
               <TypeBadge kind="source" value={source.source_type} />
+              {href && (
+                <ChevronRightIcon
+                  aria-hidden
+                  className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover/card:translate-x-0.5 group-hover/card:text-foreground motion-reduce:transition-none"
+                />
+              )}
             </div>
             {!source.is_active && <p className="text-xs text-muted-foreground">Inactive</p>}
           </div>
         </div>
-        {headerAction}
+        {headerAction && <div className="relative z-10">{headerAction}</div>}
       </div>
 
       {!compact && source.description && (
@@ -85,7 +97,7 @@ export function SourceCard({ source, compact = false, headerAction, footer, href
           {source.account_number_masked && (
             <>
               <dt className="text-muted-foreground">Account</dt>
-              <dd>
+              <dd className="relative z-10 justify-self-start">
                 <AccountNumber sourceId={source.id} masked={source.account_number_masked} />
               </dd>
             </>
@@ -99,7 +111,7 @@ export function SourceCard({ source, compact = false, headerAction, footer, href
         </dl>
       )}
 
-      {footer && <div className="flex items-center justify-between gap-2 border-t pt-3">{footer}</div>}
+      {footer && <div className="relative z-10 flex items-center justify-between gap-2 border-t pt-3">{footer}</div>}
     </Card>
   );
 }

@@ -6,7 +6,7 @@ import { CalendarView, ErrorState, PageLoader } from "@/components";
 
 export default function CalendarPage() {
   return (
-    <Suspense fallback={<PageLoader />}>
+    <Suspense fallback={<PageLoader label="Loading your calendar…" />}>
       <CalendarContent />
     </Suspense>
   );

@@ -71,6 +71,23 @@ export type CategoryTotal = { category_id: string; name: string; total: string; 
 /** A transaction with the source's balance just before and after it (equal for pending and cancelled). */
 export type StatementEntry = Transaction & { balance_before: string; balance_after: string };
 
+/** One money source's balance just before and just after a transaction. */
+export type BalanceSide = {
+  source_id: string;
+  source_name: string;
+  currency: string;
+  balance_before: string;
+  balance_after: string;
+};
+
+/** What a transaction did to its source's balance; a transfer has both sides, the one money left first. */
+export type TransactionBalances = {
+  transaction_id: string;
+  /** Only completed transactions move a balance. */
+  counts: boolean;
+  sides: BalanceSide[];
+};
+
 /** A money source's ledger with running balances, worked out by the backend when asked. */
 export type SourceStatement = {
   source_id: string;

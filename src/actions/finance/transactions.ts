@@ -5,6 +5,7 @@ import type {
   ActionResult,
   Page,
   Transaction,
+  TransactionBalances,
   TransactionCreate,
   TransactionFilters,
   TransactionUpdate,
@@ -30,6 +31,11 @@ export async function updateTransaction(id: string, data: TransactionUpdate): Pr
 
 export async function deleteTransaction(id: string): Promise<ActionResult<void>> {
   return toResult(() => backendFetch<void>(path(id), { method: "DELETE" }));
+}
+
+/** The source's balance just before and after a transaction (both sides for a transfer). */
+export async function getTransactionBalances(id: string): Promise<ActionResult<TransactionBalances>> {
+  return toResult(() => backendFetch<TransactionBalances>(`${path(id)}/balances`));
 }
 
 // ---- transfers: both sides are always written, changed and deleted together
